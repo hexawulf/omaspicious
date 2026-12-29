@@ -21,8 +21,17 @@ const programs = order.map(({ path, parsed }) => ({
 }))
 const samples = [
   'JSON.stringify(M_Almanac.dayFacts({ year: 2027, month: 2, day: 6, hour: 23, minute: 5 }))',
-  '(function () { var out = []; for (var i = 0; i < 800; i++) out.push(M_Almanac.dayFacts(M_Almanac.addDays({ year: 2026, month: 12, day: 1 }, i), { hours: false, yearStart: "lichun" })); return JSON.stringify(out) })()'
+  '(function () { var out = []; for (var i = 0; i < 800; i++) out.push(M_Almanac.dayFacts(M_Almanac.addDays({ year: 2026, month: 12, day: 1 }, i), { hours: false, yearStart: "lichun" })); return JSON.stringify(out) })()',
+  'JSON.stringify(M_Month.monthGrid(2027, 2, { activity: "kaiShi", protect: 3 }))',
+  'JSON.stringify([M_NewYear.customs(2027, "TW"), M_NewYear.countdown({ year: 2026, month: 12, day: 29 }), M_NewYear.taiSui(7)])',
+  'JSON.stringify(M_Finder.run({ activity: "kaiShi", from: { year: 2027, month: 1, day: 1 }, to: { year: 2027, month: 12, day: 31 }, protect: 3 }))'
+]
+// Not compared, only measured: the longest single step of a 365-day search with a 10 ms budget.
+const timings = [
+  '(function () { var s = M_Finder.createSearch({ activity: "jiaQu", from: { year: 2029, month: 1, day: 1 }, to: { year: 2029, month: 12, day: 31 } }); var worst = 0, steps = 0; while (!s.done) { var t = Date.now(); M_Finder.step(s, 10, Date.now); worst = Math.max(worst, Date.now() - t); steps++ } return "365-day search: " + steps + " steps, longest " + worst + " ms" })()',
+  '(function () { var t = Date.now(); M_Month.monthGrid(2030, 5, {}); return "month grid, first use of a year: " + (Date.now() - t) + " ms" })()',
+  '(function () { var t = Date.now(); M_Month.monthGrid(2030, 6, {}); return "month grid, next month: " + (Date.now() - t) + " ms" })()'
 ]
 const context = vm.createContext({})
 programs.forEach(p => vm.runInContext(p.code, context))
-console.log(JSON.stringify({ programs, samples: samples.map(code => ({ code, answer: vm.runInContext(code, context) })) }))
+console.log(JSON.stringify({ programs, samples: samples.map(code => ({ code, answer: vm.runInContext(code, context) })), timings }))
