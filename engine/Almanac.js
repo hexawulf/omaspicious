@@ -123,26 +123,105 @@ function isLuckySpirit(spirit) {
   return util.TIAN_SHEN_TYPE_LUCK[util.TIAN_SHEN_TYPE[SPIRITS[spirit]]] === '吉'
 }
 
-// Month lengths by lunar year. Building a lunar year is the slowest step in the engine.
-var monthLengths = {}
-
-function daysInLunarMonth(year, month) {
-  if (!monthLengths[year]) {
-    var lengths = {}
-    var months = Lib.LunarYear.fromYear(year).getMonths()
-    for (var i = 0; i < months.length; i++) {
-      if (months[i].getYear() === year) lengths[months[i].getMonth()] = months[i].getDayCount()
-    }
-    monthLengths[year] = lengths
-  }
-  return monthLengths[year][month]
+// Where the engine and the Hong Kong Observatory put a date on different sides of midnight,
+// the Observatory is followed. Source: its Gregorian-Lunar Calendar Conversion Tables,
+// https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T<year>c.txt
+// Reason: the engine's calculated time is shown in "engineTime", in China Standard Time. Six are
+// within 13 minutes of midnight. The Observatory names the new moon of 2057 as uncertain by a day.
+// The tests compare every date from 1901 to 2100.
+var TERM_FIXES = {
+  1912: { index: 22, engine: { month: 11, day: 22 }, official: { month: 11, day: 23 }, engineTime: '23:48:08' },
+  1913: { index: 18, engine: { month: 9, day: 23 }, official: { month: 9, day: 24 }, engineTime: '23:52:41' },
+  1917: { index: 23, engine: { month: 12, day: 8 }, official: { month: 12, day: 7 }, engineTime: '00:00:59' },
+  1927: { index: 17, engine: { month: 9, day: 9 }, official: { month: 9, day: 8 }, engineTime: '00:05:25' },
+  1928: { index: 12, engine: { month: 6, day: 22 }, official: { month: 6, day: 21 }, engineTime: '00:06:23' },
+  1979: { index: 2, engine: { month: 1, day: 20 }, official: { month: 1, day: 21 }, engineTime: '23:59:56' }
+}
+// By lunar year. The month starts this many days later than in the engine.
+var MONTH_FIXES = {
+  2057: { month: 9, previous: 8, days: -1 }
 }
 
-function solarTermOf(lunar) {
+// First day (as a day number) and length of every month of a lunar year; a leap month has a
+// negative number. Building a lunar year is the slowest step in the engine, so keep the result.
+var monthsByYear = {}
+
+function lunarMonths(year) {
+  if (!monthsByYear[year]) {
+    var found = {}
+    var months = Lib.LunarYear.fromYear(year).getMonths()
+    for (var i = 0; i < months.length; i++) {
+      if (months[i].getYear() !== year) continue
+      var first = Lib.Solar.fromJulianDay(months[i].getFirstJulianDay())
+      found[months[i].getMonth()] = {
+        first: toDayNumber({ year: first.getYear(), month: first.getMonth(), day: first.getDay() }),
+        days: months[i].getDayCount()
+      }
+    }
+    var fix = MONTH_FIXES[year]
+    if (fix) {
+      found[fix.previous].days += fix.days
+      found[fix.month].first += fix.days
+      found[fix.month].days -= fix.days
+    }
+    monthsByYear[year] = found
+  }
+  return monthsByYear[year]
+}
+
+function lunarDateOf(lunar, number) {
+  var year = lunar.getYear()
+  var months = lunarMonths(year)
+  var month = lunar.getMonth()
+  var fix = MONTH_FIXES[year]
+  if (fix && month === fix.previous && number >= months[fix.month].first) month = fix.month
+  else if (fix && month === fix.month && number < months[fix.month].first) month = fix.previous
+  return { year: year, month: Math.abs(month), leap: month < 0, day: number - months[month].first + 1, monthDays: months[month].days }
+}
+
+function isDay(day, monthDay) {
+  return day.month === monthDay.month && day.day === monthDay.day
+}
+
+// hour and minute are null where the date is corrected: the engine's time belongs to the other day.
+function solarTermOf(lunar, day) {
+  var fix = TERM_FIXES[day.year]
+  if (fix && isDay(day, fix.official)) return { index: fix.index, hour: null, minute: null }
+  if (fix && isDay(day, fix.engine)) return null
   var name = lunar.getJieQi()
   if (!name) return null
   var at = lunar.getJieQiTable()[name]
   return { index: SOLAR_TERMS.indexOf(name), hour: at.getHour(), minute: at.getMinute() }
+}
+
+// The odd terms (節) start a new almanac month. Everything that depends on the month reads this pillar.
+function monthPillarOf(lunar, day) {
+  var stem = lunar.getMonthGanIndex()
+  var branch = lunar.getMonthZhiIndex()
+  var fix = TERM_FIXES[day.year]
+  if (fix && fix.index % 2 === 1) {
+    var number = toDayNumber(day)
+    var engine = toDayNumber({ year: day.year, month: fix.engine.month, day: fix.engine.day })
+    var official = toDayNumber({ year: day.year, month: fix.official.month, day: fix.official.day })
+    var shift = number >= official && number < engine ? 1 : number >= engine && number < official ? -1 : 0
+    stem = (stem + shift + 10) % 10
+    branch = (branch + shift + 12) % 12
+  }
+  return { stem: stem, branch: branch }
+}
+
+function pillarWord(pillar) {
+  return Lib.LunarUtil.GAN[pillar.stem + 1] + Lib.LunarUtil.ZHI[pillar.branch + 1]
+}
+
+// 吉神 and 凶煞 of a day from dayFacts, as the engine's own Simplified Chinese names.
+// The panel does not show them, so they have no translation.
+function daySpirits(facts) {
+  var day = pillarWord(facts.dayPillar)
+  return {
+    lucky: Lib.LunarUtil.getDayJiShen(facts.monthPillar.branch, day),
+    unlucky: Lib.LunarUtil.getDayXiongSha(facts.monthPillar.branch, day)
+  }
 }
 
 // date:    { year, month, day } and, for the current moment, { hour, minute }
@@ -161,11 +240,14 @@ function dayFacts(date, options) {
   var shifted = lateZi && opts.dayStart === 'zi'
   var day = shifted ? addDays(date, 1) : { year: date.year, month: date.month, day: date.day }
   var lunar = Lib.Solar.fromYmd(day.year, day.month, day.day).getLunar()
-  var month = lunar.getMonth()
-  var lists = readDay(lunar.getDayYi(), lunar.getDayJi())
+  var util = Lib.LunarUtil
   var dayStem = lunar.getDayGanIndex()
   var dayBranch = lunar.getDayZhiIndex()
-  var spirit = SPIRITS.indexOf(lunar.getDayTianShen())
+  var dayPillar = { stem: dayStem, branch: dayBranch }
+  // From here on, nothing may ask the engine for a value that depends on the month.
+  var monthPillar = monthPillarOf(lunar, day)
+  var lists = readDay(util.getDayYi(pillarWord(monthPillar), pillarWord(dayPillar)), util.getDayJi(pillarWord(monthPillar), pillarWord(dayPillar)))
+  var spirit = (dayBranch + util.ZHI_TIAN_SHEN_OFFSET[util.ZHI[monthPillar.branch + 1]]) % 12
 
   var yearStem = lunar.getYearGanIndex()
   var yearBranch = lunar.getYearZhiIndex()
@@ -186,18 +268,12 @@ function dayFacts(date, options) {
   return {
     date: { year: date.year, month: date.month, day: date.day, weekday: weekday(date) },
     almanacDate: { year: day.year, month: day.month, day: day.day },
-    lunar: {
-      year: lunar.getYear(),
-      month: Math.abs(month),
-      leap: month < 0,
-      day: lunar.getDay(),
-      monthDays: daysInLunarMonth(lunar.getYear(), month)
-    },
+    lunar: lunarDateOf(lunar, toDayNumber(day)),
     yearPillar: { stem: yearStem, branch: yearBranch },
-    monthPillar: { stem: lunar.getMonthGanIndex(), branch: lunar.getMonthZhiIndex() },
-    dayPillar: { stem: dayStem, branch: dayBranch },
+    monthPillar: monthPillar,
+    dayPillar: dayPillar,
     animal: yearBranch,
-    officer: OFFICERS.indexOf(lunar.getZhiXing()),
+    officer: (dayBranch - monthPillar.branch + 12) % 12,
     spirit: spirit,
     lucky: isLuckySpirit(spirit),
     mansion: MANSIONS.indexOf(lunar.getXiu()),
@@ -207,7 +283,7 @@ function dayFacts(date, options) {
       wealth: TRIGRAMS[lunar.getDayPositionCai()],
       fortune: TRIGRAMS[lunar.getDayPositionFu()]
     },
-    solarTerm: solarTermOf(lunar),
+    solarTerm: solarTermOf(lunar, day),
     avoidEverything: lists.avoidEverything,
     good: lists.good,
     avoid: lists.avoid,

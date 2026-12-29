@@ -161,6 +161,12 @@ test('every field is a known value on every day of 2026 to 2028', () => {
     if (f.solarTerm) inRange(f.solarTerm.index, 24)
     assert.equal(pillar(f.monthPillar), lunar.getMonthInGanZhi())
     assert.equal(f.lucky, lunar.getDayTianShenLuck() === '吉')
+    assert.equal(Almanac.OFFICERS[f.officer], lunar.getZhiXing())
+    assert.equal(Almanac.SPIRITS[f.spirit], lunar.getDayTianShen())
+    assert.deepEqual([f.lunar.year, f.lunar.month * (f.lunar.leap ? -1 : 1), f.lunar.day], [lunar.getYear(), lunar.getMonth(), lunar.getDay()])
+    const words = Almanac.readDay(lunar.getDayYi(), lunar.getDayJi())
+    assert.deepEqual(plain([f.good, f.avoid]), plain([words.good, words.avoid]))
+    assert.deepEqual(plain(Almanac.daySpirits(f)), plain({ lucky: lunar.getDayJiShen(), unlucky: lunar.getDayXiongSha() }))
     assert.equal(f.date.weekday, lunar.getWeek())
     assert.equal(BRANCHES[f.clash.animal], lunar.getDayChong())
     assert.ok(f.lunar.day <= f.lunar.monthDays)
@@ -200,4 +206,58 @@ test('term ids are unique and complete', () => {
   const ids = Object.values(plain(Terms.IDS))
   assert.equal(ids.length, 142)
   assert.equal(new Set(ids).size, 142)
+})
+
+test('corrected 節 start the almanac month: 大雪 1917 and 白露 1927', () => {
+  for (const [date, name, term] of [['1917-12-07', '壬子', 23], ['1927-09-08', '己酉', 17]]) {
+    const f = facts(date)
+    const next = facts(iso(Almanac.addDays(ymd(date), 1)))
+    assert.equal(pillar(facts(iso(Almanac.addDays(ymd(date), -1))).monthPillar), name === '壬子' ? '辛亥' : '戊申')
+    assert.equal(pillar(f.monthPillar), name)
+    assert.equal(pillar(next.monthPillar), name)
+    assert.deepEqual(plain(f.solarTerm), { index: term, hour: null, minute: null })
+    assert.equal(next.solarTerm, null)
+    // The engine's own rule tables, asked directly for this month and day.
+    const util = Lunar.LunarUtil
+    const words = Almanac.readDay(util.getDayYi(name, pillar(f.dayPillar)), util.getDayJi(name, pillar(f.dayPillar)))
+    assert.deepEqual(plain([f.good, f.avoid, f.avoidEverything]), plain([words.good, words.avoid, words.avoidEverything]))
+    assert.equal(f.officer, (f.dayPillar.branch - BRANCHES.indexOf(name[1]) + 12) % 12)
+    const spirit = util.TIAN_SHEN[(f.dayPillar.branch + util.ZHI_TIAN_SHEN_OFFSET[name[1]]) % 12 + 1]
+    assert.equal(Almanac.SPIRITS[f.spirit], spirit)
+    assert.equal(f.lucky, util.TIAN_SHEN_TYPE_LUCK[util.TIAN_SHEN_TYPE[spirit]] === '吉')
+    const branch = BRANCHES.indexOf(name[1])
+    assert.deepEqual(plain(Almanac.daySpirits(f)), plain({ lucky: util.getDayJiShen(branch, pillar(f.dayPillar)), unlucky: util.getDayXiongSha(branch, pillar(f.dayPillar)) }))
+    // And they are not those of the month before.
+    assert.notDeepEqual(plain(Almanac.daySpirits(f)), plain({ lucky: util.getDayJiShen((branch + 11) % 12, pillar(f.dayPillar)), unlucky: util.getDayXiongSha((branch + 11) % 12, pillar(f.dayPillar)) }))
+  }
+})
+
+test('corrected 中氣 move the term, not the month pillar, and show no clock time', () => {
+  for (const [right, wrong, term] of [['1912-11-23', '1912-11-22', 22], ['1913-09-24', '1913-09-23', 18], ['1928-06-21', '1928-06-22', 12], ['1979-01-21', '1979-01-20', 2]]) {
+    assert.deepEqual(plain(facts(right).solarTerm), { index: term, hour: null, minute: null })
+    assert.equal(facts(wrong).solarTerm, null)
+    assert.equal(pillar(facts(right).monthPillar), pillar(facts(wrong).monthPillar))
+  }
+})
+
+test('2057: month 8 has 29 days and month 9 has 30', () => {
+  const lunar = date => { const l = facts(date).lunar; return [l.month, l.day, l.monthDays] }
+  assert.deepEqual(lunar('2057-08-30'), [8, 1, 29])
+  assert.deepEqual(lunar('2057-09-27'), [8, 29, 29])
+  assert.deepEqual(lunar('2057-09-28'), [9, 1, 30])
+  assert.deepEqual(lunar('2057-10-06'), [9, 9, 30])
+  assert.deepEqual(lunar('2057-10-27'), [9, 30, 30])
+  assert.deepEqual(lunar('2057-10-28').slice(0, 2), [10, 1])
+  const months = Almanac.lunarMonths(2057)
+  assert.deepEqual(plain(Almanac.fromDayNumber(months[9].first)), ymd('2057-09-28'))
+  assert.equal(months[8].first + months[8].days, months[9].first)
+  assert.equal(months[9].first + months[9].days, months[10].first)
+})
+
+test('every correction has the engine time that caused it', () => {
+  for (const [year, fix] of Object.entries(Almanac.TERM_FIXES)) {
+    const table = Lunar.Solar.fromYmd(+year, fix.engine.month, fix.engine.day).getLunar().getJieQiTable()
+    const at = table[Almanac.SOLAR_TERMS[fix.index]]
+    assert.equal(at.toYmdHms(), `${year}-${String(fix.engine.month).padStart(2, '0')}-${String(fix.engine.day).padStart(2, '0')} ${fix.engineTime}`)
+  }
 })
