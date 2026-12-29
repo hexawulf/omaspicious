@@ -33,11 +33,11 @@ This is folk custom. It is not medical, legal or financial advice.
 
 ## How accurate are the dates?
 
-The lunar dates and solar terms are compared with the Hong Kong Observatory's tables for every day from 1901 to 2100. In that range:
+The lunar dates and solar terms match the Hong Kong Observatory's tables on every day from 1901 to 2100. A test checks all 73,049 of them.
 
-- Every day from 1980 to 2056 matches.
-- 30 lunar dates differ, all from 28 September to 27 October 2057. The new moon falls very close to midnight, and the Observatory itself calls that date uncertain.
-- 6 solar terms are one day off: in 1912, 1913, 1917, 1927, 1928 and 1979.
+In seven places the calendar engine puts a new moon or a solar term on the other side of midnight. There Omaspicious follows the Observatory: solar terms in 1912, 1913, 1917, 1927, 1928 and 1979, and the ninth lunar month of 2057.
+
+The Observatory itself says that some future dates near midnight may be off by one day. For new moons these are 28 September 2057, 4 September 2089 and 7 August 2097.
 
 Public holidays for Taiwan in 2027 have not been checked against the official calendar yet.
 
