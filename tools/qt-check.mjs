@@ -26,9 +26,11 @@ const samples = [
   'JSON.stringify([M_NewYear.customs(2027, "TW"), M_NewYear.countdown({ year: 2026, month: 12, day: 29 }), M_NewYear.taiSui(7)])',
   'JSON.stringify(M_Finder.run({ activity: "kaiShi", from: { year: 2027, month: 1, day: 1 }, to: { year: 2027, month: 12, day: 31 }, protect: 3 }))'
 ]
-// Not compared, only measured: the longest single step of a 365-day search with a 10 ms budget.
+// Not compared, only measured: the longest single step of a 365-day search with a 6 ms budget.
 const timings = [
-  '(function () { var s = M_Finder.createSearch({ activity: "jiaQu", from: { year: 2029, month: 1, day: 1 }, to: { year: 2029, month: 12, day: 31 } }); var worst = 0, steps = 0; while (!s.done) { var t = Date.now(); M_Finder.step(s, 10, Date.now); worst = Math.max(worst, Date.now() - t); steps++ } return "365-day search: " + steps + " steps, longest " + worst + " ms" })()',
+  '(function () { var s = M_Finder.createSearch({ activity: "jiaQu", from: { year: 2029, month: 1, day: 1 }, to: { year: 2029, month: 12, day: 31 } }); var worst = 0, steps = 0; while (!s.done) { var t = Date.now(); M_Finder.step(s, 6, Date.now); worst = Math.max(worst, Date.now() - t); steps++ } return "365-day search: " + steps + " steps, longest " + worst + " ms" })()',
+  '(function () { var worst = 0, steps = 0; for (var i = 0; i < 24; i++) { var g = M_Month.createGrid(2031 + Math.floor(i / 12), i % 12 + 1, { region: "CN", activity: "jiaQu" }); while (!g.done) { var t = Date.now(); M_Month.step(g, 6, Date.now); worst = Math.max(worst, Date.now() - t); steps++ } } return "24 new months in steps: " + steps + " steps, longest " + worst + " ms" })()',
+  '(function () { M_Month.monthGrid(2027, 2, {}); var t = Date.now(); M_Month.monthGrid(2027, 2, { activity: "kaiShi", protect: 3 }); return "same month, another activity: " + (Date.now() - t) + " ms" })()',
   '(function () { var t = Date.now(); M_Month.monthGrid(2030, 5, {}); return "month grid, first use of a year: " + (Date.now() - t) + " ms" })()',
   '(function () { var t = Date.now(); M_Month.monthGrid(2030, 6, {}); return "month grid, next month: " + (Date.now() - t) + " ms" })()'
 ]

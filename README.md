@@ -39,7 +39,7 @@ In seven places the calendar engine puts a new moon or a solar term on the other
 
 The Observatory itself says that some future dates near midnight may be off by one day. For new moons these are 28 September 2057, 4 September 2089 and 7 August 2097.
 
-Public holidays for Taiwan in 2027 have not been checked against the official calendar yet.
+Public holidays cover Taiwan in 2027, Hong Kong in 2026 and 2027, and mainland China up to 2027. The mainland dates have not been checked against the official notice yet.
 
 ## Privacy
 

@@ -25,7 +25,7 @@ test('February 2027: festivals, solar terms, holidays and marks', () => {
   assert.equal(at(cells, '2027-02-06').festivals[0].id, 'newYear')
   assert.equal(at(cells, '2027-02-04').label, 'term')
   assert.equal(at(cells, '2027-02-08').label, 'day')
-  assert.deepEqual(cells.filter(c => c.dayType === 'off').map(c => iso(c.date).slice(5)), ['02-04', '02-05', '02-06', '02-07', '02-08', '02-09', '02-10'])
+  assert.deepEqual(cells.filter(c => c.dayType === 'off').map(c => iso(c.date).slice(5)), ['02-04', '02-05', '02-06', '02-07', '02-08', '02-09', '02-10', '02-28', '03-01'])
   const marks = Object.fromEntries(cells.filter(c => c.mark).map(c => [iso(c.date).slice(5), c.mark]))
   assert.equal(marks['02-04'], 'avoid')
   assert.equal(marks['02-08'], 'listed')
@@ -43,6 +43,33 @@ test('the month marks agree with the finder', () => {
     const found = plain(Finder.run({ activity, protect: 0, from: cells[0].date, to: cells[41].date })).map(r => iso(r.date) + r.status)
     assert.deepEqual(cells.filter(c => ['best', 'listed', 'clash'].includes(c.mark)).map(c => iso(c.date) + c.mark), found)
   }
+})
+
+test('a grid built in steps equals the whole grid', () => {
+  const options = { activity: 'kaiShi', protect: 3, region: 'TW' }
+  let time = 0
+  const now = () => time++
+  const slow = Month.createGrid(2027, 2, options)
+  let steps = 0
+  while (!Month.step(slow, 3, now)) {
+    steps++
+    assert.ok(slow.cells.length < 42 && steps < 100)
+  }
+  assert.ok(steps > 5, String(steps))
+  assert.deepEqual(plain(slow.cells), grid(2027, 2, options))
+  assert.equal(Month.step(slow, 3, now), true)
+  assert.equal(slow.cells.length, 42)
+  // A clock that runs backwards still gives one cell per step.
+  const back = Month.createGrid(2027, 2, options)
+  Month.step(back, 1000, () => time--)
+  assert.equal(back.cells.length, 1)
+})
+
+test('the kept facts never leak between regions, activities or many months', () => {
+  const first = grid(2027, 9, { region: 'TW', activity: 'kaiShi' })
+  assert.notDeepEqual(grid(2027, 9, { region: 'HK' }), first)
+  for (let m = 0; m < 30; m++) grid(2030 + Math.floor(m / 12), m % 12 + 1)
+  assert.deepEqual(grid(2027, 9, { region: 'TW', activity: 'kaiShi' }), first)
 })
 
 test('leap months in 2028 and 2033', () => {

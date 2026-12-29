@@ -101,3 +101,11 @@ function taiSui(branch) {
   }
   return result
 }
+
+// Many Taiwanese temples count by 正沖 and 偏沖 instead, which names other animals.
+// Only years that were confirmed are listed. "use" replaces "instead" from taiSui().
+var TEMPLE_COUNT = { 2027: { use: 4, instead: 0 } }
+
+function templeCount(lunarYear) {
+  return TEMPLE_COUNT[lunarYear] || null
+}

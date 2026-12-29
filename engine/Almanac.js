@@ -169,6 +169,18 @@ function lunarMonths(year) {
   return monthsByYear[year]
 }
 
+// The first day of a new year needs two lunar years, by far the slowest thing in here. Work that is
+// split into steps calls this first: it builds at most one, and returns true when nothing is left.
+function prepare(year) {
+  for (var y = year - 1; y <= year; y++) {
+    if (!monthsByYear[y]) {
+      lunarMonths(y)
+      return false
+    }
+  }
+  return true
+}
+
 function lunarDateOf(lunar, number) {
   var year = lunar.getYear()
   var months = lunarMonths(year)
