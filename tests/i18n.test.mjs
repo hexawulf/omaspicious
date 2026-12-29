@@ -20,3 +20,16 @@ for (const code of ['zh-TW', 'zh-CN', 'de']) {
     }
   })
 }
+
+// "春天開始，09:46": full-width punctuation in Chinese text, and no space after it.
+const wrong = /[，。、：；！？」”]\s|\p{Script=Han}\s*[,;:!?()]|[,;:!?()]\s*\p{Script=Han}|\p{Script=Han}\./u
+
+test('Chinese texts use full-width punctuation without a space', async () => {
+  const { engine, plain } = await import('./helpers.mjs')
+  const words = value => typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(words) : []
+  const texts = [...words(read('zh-TW')), ...words(read('zh-CN'))]
+  for (const list of ['FESTIVALS', 'CUSTOMS']) for (const e of plain(engine('Festivals')[list])) texts.push(...e.name, e.text[0], e.text[1])
+  assert.ok(texts.length > 200)
+  assert.deepEqual(texts.filter(text => wrong.test(text)), [])
+  for (const bad of ['春天開始, 09:46', '春天開始， 09:46', '宜:']) assert.match(bad, wrong)
+})

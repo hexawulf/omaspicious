@@ -2,6 +2,7 @@
 .import "Almanac.js" as Almanac
 .import "Glossary.js" as Glossary
 .import "Holidays.js" as Holidays
+.import "Steps.js" as Steps
 
 // Finds the days that list an activity under 宜.
 // A search runs in steps, so that a long range never blocks the panel.
@@ -45,24 +46,17 @@ function checkDay(search, date) {
   }
 }
 
-// Works for about budgetMs, then returns whether the search is finished. "now" returns milliseconds.
-// It stops early when another day as slow as the slowest so far would not fit.
+// Works for about budgetMs, then returns whether the search is finished.
 function step(search, budgetMs, now) {
-  var start = now()
-  var slowest = 0
-  var before = start
-  while (!search.done) {
-    var found = checkDay(search, Almanac.fromDayNumber(search.next))
+  return search.done || Steps.run(function () {
+    var date = Almanac.fromDayNumber(search.next)
+    if (!Almanac.prepare(date.year)) return false
+    var found = checkDay(search, date)
     if (found) search.results.push(found)
     search.next++
     search.done = search.next > search.last
-    var after = now()
-    slowest = Math.max(slowest, after - before)
-    before = after
-    // A clock that was set back must not turn a step into the whole search.
-    if (after < start || after - start + slowest > budgetMs) break
-  }
-  return search.done
+    return search.done
+  }, budgetMs, now)
 }
 
 function run(query) {

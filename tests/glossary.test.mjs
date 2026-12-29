@@ -79,3 +79,8 @@ test('medical terms are marked', () => {
   for (const id of ['zhiBing', 'zhenJiu', 'qiuYi', 'qiuYiLiaoBing']) assert.equal(Glossary.isMedical(id), true)
   assert.equal(Glossary.isMedical('kaiShi'), false)
 })
+
+test('歸岫 is in no subject group, because its meaning is not confirmed', () => {
+  assert.equal(Glossary.group('guiXiu'), 'other')
+  assert.deepEqual(Object.keys(terms).filter(id => terms[id][0] === 'other'), ['guiXiu'])
+})

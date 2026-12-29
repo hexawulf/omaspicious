@@ -14,12 +14,13 @@ var GROUPS = {
   building: ['建築修造', '建筑修造', 'Building', 'Bauen'],
   farming: ['農林漁牧', '农林渔牧', 'Farming and crafts', 'Landwirtschaft und Handwerk'],
   funeral: ['喪葬', '丧葬', 'Funerals', 'Bestattung'],
+  other: ['其他', '其他', 'Other', 'Sonstiges'],
   note: ['註記', '注记', 'Notes', 'Hinweise']
 }
 
 // id: [group, zh-TW, zh-CN, en, de]
 var TERMS = {
-  jiSi: ['worship', '祭祀', '祭祀', 'Honour ancestors', 'Ahnen ehren'],
+  jiSi: ['worship', '祭祀', '祭祀', 'Honour ancestors and gods', 'Ahnen und Götter ehren'],
   qiFu: ['worship', '祈福', '祈福', 'Pray for blessings', 'Um Segen bitten'],
   qiuSi: ['family', '求嗣', '求嗣', 'Pray for children', 'Um Kinder bitten'],
   kaiGuang: ['worship', '開光', '开光', 'Consecrate a statue', 'Götterfigur weihen'],
@@ -49,7 +50,7 @@ var TERMS = {
   wanMian: ['home', '挽面', '挽面', 'Thread facial hair', 'Gesichtshaar zupfen'],
   kaiRong: ['home', '開容', '开容', 'Groom the bride\'s face', 'Gesicht der Braut pflegen'],
   xiuFen: ['funeral', '修墳', '修坟', 'Repair a grave', 'Grab ausbessern'],
-  qiZuan: ['funeral', '啟鑽', '启钻', 'Exhume for reburial', 'Zur Umbettung exhumieren'],
+  qiZuan: ['funeral', '啟攢', '启钻', 'Exhume for reburial', 'Zur Umbettung exhumieren'],
   poTu: ['funeral', '破土', '破土', 'Break ground for a grave', 'Grab ausheben'],
   anZang: ['funeral', '安葬', '安葬', 'Bury', 'Bestatten'],
   liBei: ['funeral', '立碑', '立碑', 'Set up a gravestone', 'Grabstein setzen'],
@@ -74,7 +75,7 @@ var TERMS = {
   poWu: ['building', '破屋', '破屋', 'Demolish a house', 'Haus abreißen'],
   huaiYuan: ['building', '壞垣', '坏垣', 'Pull down a wall', 'Mauer einreißen'],
   buYuan: ['building', '補垣', '补垣', 'Mend a wall', 'Mauer ausbessern'],
-  faMuZuoLiang: ['building', '伐木做樑', '伐木做梁', 'Cut timber for beams', 'Holz für Balken schlagen'],
+  faMuZuoLiang: ['building', '伐木作樑', '伐木做梁', 'Cut timber for beams', 'Holz für Balken schlagen'],
   zuoZhao: ['home', '作灶', '作灶', 'Install a stove', 'Herd einbauen'],
   jieChu: ['home', '解除', '解除', 'Cleanse the home', 'Haus rituell reinigen'],
   kaiZhuYan: ['building', '開柱眼', '开柱眼', 'Cut pillar joints', 'Zapfenlöcher schlagen'],
@@ -108,11 +109,11 @@ var TERMS = {
   kaiCang: ['business', '開倉', '开仓', 'Open the storehouse', 'Lager öffnen'],
   maiChe: ['business', '買車', '买车', 'Buy a vehicle', 'Fahrzeug kaufen'],
   zhiChan: ['business', '置產', '置产', 'Buy property', 'Immobilie kaufen'],
-  guYong: ['business', '雇傭', '雇佣', 'Hire staff', 'Personal einstellen'],
+  guYong: ['business', '僱傭', '雇佣', 'Hire staff', 'Personal einstellen'],
   chuHuoCai: ['business', '出貨財', '出货财', 'Ship goods and pay out', 'Waren und Geld ausgeben'],
   anJiXie: ['business', '安機械', '安机械', 'Install machinery', 'Maschinen aufstellen'],
   zaoCheQi: ['farming', '造車器', '造车器', 'Build vehicles', 'Fahrzeuge bauen'],
-  jingLuo: ['farming', '經絡', '经络', 'Set up a loom', 'Webstuhl einrichten'],
+  jingLuo: ['farming', '經絡', '经络', 'Set up looms or machines', 'Webstuhl oder Maschine aufstellen'],
   yunNiang: ['farming', '醞釀', '酝酿', 'Brew and ferment', 'Brauen und gären'],
   zuoRan: ['farming', '作染', '作染', 'Dye cloth', 'Stoff färben'],
   guZhu: ['farming', '鼓鑄', '鼓铸', 'Cast metal', 'Metall gießen'],
@@ -159,7 +160,7 @@ var TERMS = {
   yuShi: ['note', '餘事勿取', '馀事勿取', 'And nothing else', 'Und sonst nichts'],
   xingSang: ['funeral', '行喪', '行丧', 'Hold a funeral', 'Trauerfeier abhalten'],
   duanYi: ['home', '斷蟻', '断蚁', 'Get rid of termites', 'Termiten bekämpfen'],
-  guiXiu: ['funeral', '歸岫', '归岫', 'Return to the hills', 'In die Berge zurückkehren'],
+  guiXiu: ['other', '歸岫', '归岫', 'Return to the hills', 'In die Berge zurückkehren'],
   none: ['note', '無', '无', 'Nothing listed', 'Kein Eintrag']
 }
 
@@ -201,7 +202,7 @@ var SOLAR_TERMS = [
   ['雨水', '雨水', 'Rain Water', 'Regenwasser'], ['驚蟄', '惊蛰', 'Insects awaken', 'Erwachen der Insekten'],
   ['春分', '春分', 'Spring Equinox', 'Frühlings-Tagundnachtgleiche'], ['清明', '清明', 'Clear and Bright', 'Klar und hell'],
   ['穀雨', '谷雨', 'Grain Rain', 'Saatregen'], ['立夏', '立夏', 'Summer begins', 'Sommerbeginn'],
-  ['小滿', '小满', 'Lesser Fullness', 'Kleine Fülle'], ['芒種', '芒种', 'Grain in Ear', 'Grannen am Getreide'],
+  ['小滿', '小满', 'Lesser Fullness', 'Kleine Fülle'], ['芒種', '芒种', 'Grain in Ear', 'Ähren mit Grannen'],
   ['夏至', '夏至', 'Summer Solstice', 'Sommersonnenwende'], ['小暑', '小暑', 'Lesser Heat', 'Kleine Hitze'],
   ['大暑', '大暑', 'Greater Heat', 'Große Hitze'], ['立秋', '立秋', 'Autumn begins', 'Herbstbeginn'],
   ['處暑', '处暑', 'Heat ends', 'Ende der Hitze'], ['白露', '白露', 'White Dew', 'Weißer Tau'],

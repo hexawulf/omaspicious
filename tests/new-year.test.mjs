@@ -63,10 +63,48 @@ test('a year without holiday data shows no holiday', () => {
 
 test('return to work', () => {
   const back = region => { const b = Holidays.springBreak(2027, region); return [iso(b.from), iso(b.to), iso(b.back), b.verified] }
-  assert.deepEqual(back('TW'), ['2027-02-04', '2027-02-10', '2027-02-11', false])
+  assert.deepEqual(back('TW'), ['2027-02-04', '2027-02-10', '2027-02-11', true])
   assert.deepEqual(back('HK'), ['2027-02-06', '2027-02-09', '2027-02-10', true])
   // The mainland works on Sunday 14 February to make up for the break.
   assert.deepEqual(back('CN'), ['2027-02-05', '2027-02-13', '2027-02-14', false])
+})
+
+test('Taiwan 2027: weekends and holidays make 121 days off, with no make-up days', () => {
+  const off = []
+  let weekends = 0
+  for (let d = ymd('2027-01-01'); d.year === 2027; d = Almanac.addDays(d, 1)) {
+    const type = Holidays.dayType(d, 'TW')
+    assert.notEqual(type, 'work')
+    if (type === 'off') off.push(iso(d).slice(5))
+    if (type !== 'off' && Almanac.weekday(d) % 6 === 0) weekends++
+  }
+  assert.deepEqual(off, ['01-01', '02-04', '02-05', '02-06', '02-07', '02-08', '02-09', '02-10', '02-28', '03-01', '04-04', '04-05', '04-06', '04-30',
+    '05-01', '06-09', '09-15', '09-28', '10-10', '10-11', '10-25', '12-24', '12-25', '12-31'])
+  assert.equal(off.length + weekends, 121)
+})
+
+test('only Taiwan 2027 and Hong Kong are marked as checked', () => {
+  assert.deepEqual([2026, 2027, 2028].map(y => Holidays.yearStatus(y, 'TW')), ['', 'verified', ''])
+  assert.deepEqual([2025, 2026, 2027, 2028].map(y => Holidays.yearStatus(y, 'HK')), ['', 'verified', 'verified', ''])
+  assert.deepEqual([2026, 2027, 2040].map(y => Holidays.yearStatus(y, 'CN')), ['unverified', 'unverified', ''])
+})
+
+test('the temple count names the Dragon for 2027 only', () => {
+  assert.deepEqual(plain(NewYear.templeCount(2027)), { use: 4, instead: 0 })
+  assert.ok(NewYear.taiSui(7).some(e => e.animal === 0) && !NewYear.taiSui(7).some(e => e.animal === 4))
+  for (let year = 1901; year <= 2100; year++) if (year !== 2027) assert.equal(NewYear.templeCount(year), null)
+})
+
+test('the kept mainland holidays equal the library, day by day', () => {
+  const { HolidayUtil } = engine('Lunar')
+  for (let year = 1995; year <= 2035; year++) assert.equal(HolidayUtil.getHolidays(String(year)).length > 0, year >= Holidays.CN_FIRST && year <= Holidays.CN_LAST, String(year))
+  let found = 0
+  for (let d = ymd('2020-01-01'); d.year < 2029; d = Almanac.addDays(d, 1)) {
+    const h = HolidayUtil.getHoliday(iso(d))
+    assert.equal(Holidays.dayType(d, 'CN'), h ? (h.isWork() ? 'work' : 'off') : '', iso(d))
+    found += h ? 1 : 0
+  }
+  assert.ok(found > 250)
 })
 
 test('the breaks agree with the single days', () => {
