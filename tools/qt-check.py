@@ -35,4 +35,8 @@ for sample in data["samples"]:
     same = value is not None and value.toString() == sample["answer"]
     failed += not same
     print(f"sample {ms:8.1f} ms {'same as Node.js' if same else 'DIFFERENT'}  {sample['code'][:90]}")
+for code in data.get("timings", []):
+    value, _ = run(code, "timing")
+    failed += value is None
+    print("timing", value.toString() if value is not None else "FAILED")
 sys.exit(1 if failed else 0)
