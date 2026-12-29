@@ -94,3 +94,23 @@ test('activity search works in every language', () => {
   assert.ok(!find('nothing').includes('none'))
   assert.ok(plain(Finder.POPULAR).every(id => Glossary.term(id, 'en')))
 })
+
+test('the finder uses the corrected lunar dates and month pillars', () => {
+  const activities = Object.keys(plain(Glossary.TERMS)).filter(id => Glossary.group(id) !== 'note')
+  const search = (from, to) => activities.flatMap(activity => plain(Finder.run({ activity, from: ymd(from), to: ymd(to) })).map(r => ({ ...r, activity })))
+  // The corrected ninth month of 2057, 28 September to 27 October.
+  const first = Almanac.toDayNumber(ymd('2057-09-28'))
+  const days = new Set()
+  for (const { date, lunar } of search('2057-09-28', '2057-10-27')) {
+    assert.deepEqual(lunar, { year: 2057, month: 9, leap: false, day: Almanac.toDayNumber(date) - first + 1, monthDays: 30 })
+    days.add(lunar.day)
+  }
+  assert.ok(days.size > 15, String(days.size))
+  // The two days whose month pillar is corrected: exactly their own 宜 list, or nothing on an "avoid everything" day.
+  for (const date of ['1917-12-07', '1927-09-08']) {
+    const facts = plain(Almanac.dayFacts(ymd(date), { hours: false }))
+    const hits = search(date, date)
+    assert.deepEqual(hits.map(r => r.activity).sort(), facts.avoidEverything ? [] : facts.good.terms.toSorted())
+    for (const hit of hits) assert.equal(hit.lucky, facts.lucky)
+  }
+})

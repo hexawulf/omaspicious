@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { engine, iso, plain } from './helpers.mjs'
+import { engine, iso, plain, ymd } from './helpers.mjs'
 
 const Month = engine('Month')
 const Glossary = engine('Glossary')
@@ -74,4 +74,18 @@ test('moving between months stays inside the supported years', () => {
 test('bad input is refused, an unknown activity marks nothing', () => {
   for (const [y, m] of [[2027, 0], [2027, 13], [NaN, 1], ['2027', 2], [1899, 12]]) assert.throws(() => Month.monthGrid(y, m))
   for (const activity of ['__proto__', 'nope']) assert.ok(grid(2027, 2, { activity }).every(c => c.mark === ''))
+})
+
+test('the grid shows the corrected dates', () => {
+  const cell = (month, date) => plain(Month.monthGrid(ymd(date).year, month, { region: 'TW' })).find(c => iso(c.date) === date)
+  assert.equal(cell(9, '2057-09-28').label, 'month')
+  assert.equal(cell(9, '2057-09-29').label, 'day')
+  assert.deepEqual(cell(10, '2057-10-06').festivals.map(f => f.id), ['doubleNinth'])
+  assert.deepEqual(cell(10, '2057-10-07').festivals, [])
+  assert.deepEqual([cell(10, '2057-10-27').lunar.day, cell(10, '2057-10-28').lunar.day], [30, 1])
+  for (const [right, wrong] of [['1912-11-23', '1912-11-22'], ['1913-09-24', '1913-09-23'], ['1917-12-07', '1917-12-08'], ['1927-09-08', '1927-09-09'], ['1928-06-21', '1928-06-22'], ['1979-01-21', '1979-01-20']]) {
+    const month = ymd(right).month
+    assert.equal(cell(month, right).solarTerm.hour, null)
+    assert.equal(cell(month, wrong).solarTerm, null)
+  }
 })

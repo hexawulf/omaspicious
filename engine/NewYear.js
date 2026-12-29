@@ -1,5 +1,4 @@
 .pragma library
-.import "Lunar.js" as Lib
 .import "Almanac.js" as Almanac
 .import "Festivals.js" as Festivals
 .import "Holidays.js" as Holidays
@@ -11,29 +10,9 @@ function newYearDate(lunarYear) {
   return lunarDate(lunarYear, 1, 1)
 }
 
-// First day and length of every month of a lunar year. Building a lunar year is slow.
-var monthsByYear = {}
-
-function monthsOf(lunarYear) {
-  if (!monthsByYear[lunarYear]) {
-    var found = {}
-    var months = Lib.LunarYear.fromYear(lunarYear).getMonths()
-    for (var i = 0; i < months.length; i++) {
-      if (months[i].getYear() !== lunarYear) continue
-      var first = Lib.Solar.fromJulianDay(months[i].getFirstJulianDay())
-      found[months[i].getMonth()] = {
-        first: Almanac.toDayNumber({ year: first.getYear(), month: first.getMonth(), day: first.getDay() }),
-        days: months[i].getDayCount()
-      }
-    }
-    monthsByYear[lunarYear] = found
-  }
-  return monthsByYear[lunarYear]
-}
-
 // Day 0 is the last day, because the twelfth month has 29 or 30 days.
 function lunarDate(lunarYear, month, day) {
-  var row = monthsOf(lunarYear)[month]
+  var row = Almanac.lunarMonths(lunarYear)[month]
   return Almanac.fromDayNumber(row.first + (day || row.days) - 1)
 }
 
@@ -80,7 +59,8 @@ function customs(lunarYear, regionCode) {
         var facts = Almanac.dayFacts({ year: lunarYear, month: 2, day: day }, { hours: false })
         if (facts.solarTerm && facts.solarTerm.index === custom.term) {
           date = { year: lunarYear, month: 2, day: day }
-          time = { hour: facts.solarTerm.hour, minute: facts.solarTerm.minute }
+          // A corrected date has no time to show.
+          if (facts.solarTerm.hour !== null) time = { hour: facts.solarTerm.hour, minute: facts.solarTerm.minute }
         }
       }
     } else {
