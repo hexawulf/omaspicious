@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Omaspicious prototype</title>
+<!--
+  A browser prototype of the panel, driven by the real files in engine/ and i18n/.
+  Run "npm run prototype" first, then open this file.
+  Address options: ?date=2027-02-06T07:42&tab=day|month|find|year&lang=zh-TW|zh-CN|en|de&theme=dark|light&region=TW|HK|CN
+-->
+<style>
+@font-face { font-family: "Omaspicious TC"; src: url("../fonts/NotoSerifTC-Bold-subset.otf"); font-weight: 100 900 }
+@font-face { font-family: "Omaspicious SC"; src: url("../fonts/NotoSerifSC-Bold-subset.otf"); font-weight: 100 900 }
+/* Four theme colours, as Omarchy gives them. Everything else is mixed from these. */
+:root { --bg: #1d2126; --fg: #d9d4c7; --urgent: #e0604c; --ground: #14171b;
+  --serif: "Omaspicious TC", "Noto Serif CJK TC", serif; --sans: "Noto Sans CJK TC", "Noto Sans TC", sans-serif }
+:root[data-theme=light] { --bg: #f5f1e8; --fg: #24262b; --urgent: #b3321f; --ground: #ddd6c6 }
+:root:lang(zh-CN) { --serif: "Omaspicious SC", "Noto Serif CJK SC", serif; --sans: "Noto Sans CJK SC", "Noto Sans SC", sans-serif }
+:root { --dim: color-mix(in srgb, var(--fg) 66%, var(--bg)); --line: color-mix(in srgb, var(--fg) 16%, var(--bg)) }
+* { box-sizing: border-box; margin: 0 }
+body { background: var(--ground); color: var(--fg); font: 15px/1.45 var(--sans); min-height: 100vh }
+button, input, select { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: inherit; border-radius: 0 }
+button { cursor: pointer }
+select option { background: var(--bg); color: var(--fg) }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px }
+.s { font-family: var(--serif); font-weight: 700 }
+.dim { color: var(--dim) }
+
+.bar { height: 34px; background: var(--bg); display: flex; justify-content: center; gap: 22px; align-items: center; font-size: 14px }
+.chip { display: flex; gap: 7px; align-items: center; height: 34px; padding: 0 6px; border-bottom: 2px solid transparent }
+.chip[aria-expanded=true] { border-color: var(--urgent) }
+
+.panel { width: min(700px, 100vw - 16px); height: min(960px, 100vh - 34px - 24px); margin: 12px auto; background: var(--bg); border: 2px solid var(--line);
+  padding: 24px 28px 16px; display: flex; flex-direction: column }
+.panel[hidden] { display: none }
+.tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 18px; font-size: 14px; flex: none }
+.tabs button { padding-bottom: 9px; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap }
+.tabs button[aria-selected=true] { color: var(--fg); font-weight: 700; border-color: var(--urgent) }
+.view { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 2px }
+.src { flex: none; font-size: 12.5px; color: var(--dim); padding-top: 10px; min-height: 28px }
+
+.hero { display: flex; justify-content: space-between }
+.dial { width: 410px; height: 410px; flex: none }
+.dial .seg { cursor: default }
+.v { writing-mode: vertical-rl }
+.columns { display: flex; gap: 16px; flex-direction: row-reverse; padding-top: 4px }
+.columns .big { font-size: 66px; line-height: 1; letter-spacing: 4px }
+.columns .pillars { font-size: 20px; line-height: 1.7; letter-spacing: 3px; font-weight: 700; color: var(--dim) }
+.under { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; gap: 16px }
+.nav { display: flex; gap: 10px; align-items: baseline; white-space: nowrap }
+.nav button { padding: 0 6px; color: var(--dim) }
+.nav button:hover { color: var(--fg) }
+
+.yj { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 18px }
+.yj h3, .all h3 { display: flex; gap: 12px; align-items: center; font-weight: 400; font-size: 14px; margin-bottom: 8px }
+.seal { width: 46px; height: 46px; font: 700 28px/42px var(--serif); text-align: center; border: 2px solid var(--fg); flex: none }
+.seal.y { background: var(--urgent); border-color: var(--urgent); color: var(--bg) }
+.t { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line) }
+.t b { font: 700 18px/1.45 var(--serif); white-space: nowrap }
+.t span { color: var(--dim); font-size: 13.5px; text-align: right }
+.words { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px }
+.note { padding-top: 8px; font-size: 13.5px; color: var(--dim); display: block }
+button.note:hover { color: var(--fg) }
+.all { border: 2px solid var(--fg); padding: 16px 18px; margin-top: 18px }
+.all h3 { margin: 0; font-size: 17px }
+.all h3 b { font-size: 24px }
+.g { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; gap: 14px; font-size: 13px; color: var(--dim) }
+.g b { display: block; font: 700 19px/1.4 var(--serif); color: var(--fg) }
+.g span { display: block; color: var(--fg) }
+
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px }
+.head h2 { font-size: 26px }
+.head .nav button { font-size: 20px }
+.week, .month { display: grid; grid-template-columns: repeat(7, 1fr) }
+.week { font-size: 13px; color: var(--dim); text-align: center; padding-bottom: 6px }
+.month { border-top: 1px solid var(--line); border-left: 1px solid var(--line) }
+.cell { position: relative; height: 78px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 8px; overflow: hidden }
+.cell .n { font: 700 21px/1.2 var(--serif); display: block }
+.cell .l { font-size: 13px; color: var(--dim); white-space: nowrap }
+.cell .l.strong { font-family: var(--serif); font-weight: 700; color: var(--fg) }
+.cell.out .n, .cell.out .l { color: var(--dim); font-weight: 400 }
+.cell.off::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--urgent) }
+.cell.work::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 4px dotted var(--dim) }
+.cell[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--fg) }
+.cell.now .n { text-decoration: underline; text-decoration-color: var(--urgent); text-decoration-thickness: 3px; text-underline-offset: 4px }
+.mark { width: 14px; height: 14px; border: 1.5px solid var(--dim); display: inline-block; position: relative; vertical-align: -2px }
+.cell .mark { position: absolute; right: 8px; top: 12px }
+.mark.best { background: var(--urgent); border-color: var(--urgent) }
+.mark.avoid { border-color: transparent }
+.mark.clash::after, .mark.avoid::after { content: ""; position: absolute; left: -2px; right: -2px; top: 5px; border-top: 1.5px solid var(--dim); transform: rotate(-45deg) }
+.mark.avoid::before { content: ""; position: absolute; left: -2px; right: -2px; top: 5px; border-top: 1.5px solid var(--dim); transform: rotate(45deg) }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--dim); margin: 12px 0 }
+.rule { width: 18px; height: 4px; background: var(--urgent); display: inline-block; vertical-align: 3px }
+.rule.work { background: none; border-top: 4px dotted var(--dim) }
+.peek { border-top: 1px solid var(--line); padding-top: 12px }
+
+.inp { border: 1.5px solid var(--line); padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px }
+.inp:focus-within { border-color: var(--fg) }
+.inp input { flex: 1; min-width: 0; outline: 0 }
+.inp input::placeholder { color: var(--dim); opacity: 1 }
+.picks { border: 1.5px solid var(--line); border-top: 0; margin: -10px 0 10px; max-height: 330px; overflow-y: auto }
+.picks button { display: flex; justify-content: space-between; width: 100%; padding: 6px 12px }
+.picks button:hover, .picks button[aria-selected=true] { background: var(--line) }
+.picks button:hover .dim, .picks button[aria-selected=true] .dim { color: var(--fg) }
+.r { display: grid; grid-template-columns: 92px 1fr auto; gap: 14px; padding: 11px 6px; border-bottom: 1px solid var(--line); align-items: center; width: 100% }
+.r .d { font: 700 20px var(--serif); white-space: nowrap }
+.r b { font: 700 18px/1.4 var(--serif) }
+.r small { color: var(--dim); font-size: 13px; display: block }
+.r.x .d, .r.x b { text-decoration: line-through; color: var(--dim) }
+.r[aria-selected=true] { box-shadow: inset 3px 0 0 var(--fg); padding-left: 12px }
+.m { font: 700 17px/29px var(--serif); width: 32px; height: 32px; text-align: center; border: 1.5px solid var(--dim) }
+.m.y { background: var(--urgent); border-color: var(--urgent); color: var(--bg) }
+.box { margin-top: 20px; border: 1.5px solid var(--urgent); padding: 14px 17px }
+.box b { font-size: 18px }
+
+.count { display: flex; align-items: center; gap: 28px }
+.count .num { font-size: 104px; line-height: .95 }
+.count .num.words2 { font-size: 58px; line-height: 1.15; display: block }
+.line { display: grid; grid-template-columns: 6px 84px 84px 1fr; gap: 14px; align-items: center; height: 46px }
+.line i { height: 46px; background: var(--line) }
+.line.off i { background: var(--urgent) }
+.line b { font-size: 19px; white-space: nowrap }
+.line.past, .line.past b { color: var(--dim) }
+.line.now span:last-child::after { content: " ●"; color: var(--urgent) }
+.tai { margin-top: 14px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap }
+.tai b { font-size: 17px }
+
+.half { transform-box: view-box; transform-origin: 0 0 }
+@keyframes unfold { from { transform: scaleX(.95); opacity: 0 } }
+@keyframes left { from { transform: scaleX(-.1) } to { transform: scaleX(-1) } }
+@keyframes right { from { transform: scaleX(.1) } to { transform: scaleX(1) } }
+.open .half.l { animation: left 280ms cubic-bezier(.23, 1, .32, 1) }
+.open .half.r { animation: right 280ms cubic-bezier(.23, 1, .32, 1) }
+.half.l { transform: scaleX(-1) }
+@media (prefers-reduced-motion: reduce) { .open .half.l, .open .half.r { animation: none } }
+
+.tools { position: fixed; left: 12px; bottom: 12px; width: 190px; font-size: 12px; color: var(--dim); display: grid; gap: 6px }
+.tools label { display: grid; gap: 2px }
+.tools input, .tools select { border: 1px solid var(--line); padding: 3px 5px; background: var(--bg); color: var(--fg); width: 100% }
+@media (max-width: 1130px) { .tools { display: none } }
+@media (max-height: 1000px), (max-width: 690px) {
+  .dial { width: 300px; height: 300px }
+  .columns .big { font-size: 48px }
+  .columns .pillars { font-size: 16px }
+  .cell { height: 62px }
+  .cell .n { font-size: 18px }
+  .line, .line i { height: 38px }
+}
+@media (max-width: 690px) {
+  .panel { padding: 16px 12px 10px }
+  .tabs { gap: 14px; font-size: 13px }
+  .hero { gap: 4px } .dial { width: 220px; height: 220px }
+  .columns { gap: 6px } .columns .big { font-size: 40px } .columns .pillars { font-size: 13px }
+  .yj { gap: 14px } .t { display: block } .t span { display: block; text-align: left }
+  .g { grid-template-columns: 1fr 1fr } .under { flex-direction: column; gap: 2px }
+  .cell { padding: 4px } .cell .l { font-size: 11px } .cell .mark { right: 4px; width: 11px; height: 11px }
+  .mark.clash::after, .mark.avoid::after, .mark.avoid::before { top: 3.5px }
+  .count .num { font-size: 72px } .count .num.words2 { font-size: 34px } .count svg { width: 130px; height: 130px }
+  .line { grid-template-columns: 6px 62px 62px 1fr; gap: 8px } .r { grid-template-columns: 76px 1fr auto; gap: 8px } .inp { flex-wrap: wrap }
+}
+</style>
+<body>
+<div class="bar"><button class="chip" id="chip" aria-expanded="true" aria-controls="panel"></button></div>
+<main class="panel" id="panel">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="view" id="view" role="tabpanel"></div>
+  <div class="src" id="src" role="status"></div>
+</main>
+<aside class="tools" id="tools" aria-label="Prototype settings"></aside>
+<script src="engine.js"></script>
+<script>
+'use strict'
+const { Almanac, Glossary, Festivals, Holidays, NewYear, Finder, Month, Zodiac, Ics, strings } = Omaspicious
+const $ = id => document.getElementById(id)
+const query = new URLSearchParams(location.search)
+const LOCALES = { 'zh-TW': 'zh-TW', 'zh-CN': 'zh-CN', en: 'en-GB', de: 'de-DE' }
+const one = (value, allowed, fallback) => allowed.includes(value) ? value : fallback
+
+function readNow() {
+  const m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?$/.exec(query.get('date') || '')
+  if (m) {
+    const now = { year: +m[1], month: +m[2], day: +m[3], hour: +(m[4] ?? 12), minute: +(m[5] ?? 0) }
+    if (Almanac.isValidDate(now) && now.hour < 24 && now.minute < 60) return now
+  }
+  const d = new Date()
+  return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() }
+}
+const dayOf = d => ({ year: d.year, month: d.month, day: d.day })
+const same = (a, b) => Almanac.toDayNumber(a) === Almanac.toDayNumber(b)
+const pad = n => String(n).padStart(2, '0')
+const isoDate = d => `${d.year}-${pad(d.month)}-${pad(d.day)}`
+
+const TABS = ['day', 'month', 'find', 'year']
+const now = readNow()
+const state = {
+  now, day: dayOf(now), hour: null, expanded: '',
+  tab: one(query.get('tab'), TABS, 'day'),
+  lang: one(query.get('lang'), Glossary.LANGUAGES, 'en'),
+  theme: one(query.get('theme'), ['dark', 'light'], 'dark'),
+  region: one(query.get('region'), Festivals.REGIONS, 'TW'),
+  dayStart: one(query.get('dayStart'), ['midnight', 'zi'], 'midnight'),
+  yearStart: one(query.get('yearStart'), ['newYear', 'lichun'], 'newYear'),
+  activity: Glossary.term(query.get('activity') || '', 'en') ? query.get('activity') : 'kaiShi',
+  protect: query.get('protect') === null ? 3 : query.get('protect') === '' ? null : Math.min(11, Math.max(0, parseInt(query.get('protect')) || 0)),
+  days: +one(query.get('days'), ['29', '90', '365'], '29'),
+  typing: null, pick: 0, row: 0, search: null, message: ''
+}
+
+// Text only ever enters the page as text, as Text.PlainText does in QML.
+function h(tag, attributes, ...children) {
+  const svg = ['svg', 'g', 'path', 'text', 'title'].includes(tag)
+  const e = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag)
+  for (const [key, value] of Object.entries(attributes || {})) {
+    if (key.startsWith('on')) e.addEventListener(key.slice(2), value)
+    else if (value !== null && value !== undefined && value !== false) e.setAttribute(key, value === true ? '' : value)
+  }
+  e.append(...children.flat().filter(c => c !== null && c !== undefined && c !== ''))
+  return e
+}
+const zh = () => state.lang.startsWith('zh')
+function t(key, ...values) {
+  const text = strings[state.lang][key] ?? strings.en[key] ?? key
+  // German short dates end in a full stop, so a sentence may end in two.
+  return values.reduce((s, v, i) => s.replace('%' + (i + 1), () => v), text).replace(/\.\.(?=\s|$)/g, '.')
+}
+function tn(key, count, value = count) {
+  const forms = strings[state.lang][key]
+  return (forms[new Intl.PluralRules(state.lang).select(count)] ?? forms.other).replace('%1', () => value)
+}
+const format = (d, options) => new Intl.DateTimeFormat(LOCALES[state.lang], { timeZone: 'UTC', ...options }).format(Date.UTC(d.year, d.month - 1, d.day))
+const shortDate = d => zh() ? `${d.month}月${d.day}日` : format(d, { day: 'numeric', month: 'short' })
+const longDate = d => format(d, { day: 'numeric', month: 'short', year: 'numeric', weekday: 'long' })
+const cn = row => Glossary.chinese(row, state.lang)
+const word = row => Glossary.pick(row, state.lang)
+const both = row => zh() ? cn(row) : `${cn(row)} ${word(row)}`
+const text4 = row => row[Glossary.column(state.lang)]
+const lunarName = l => Glossary.lunarMonthName(l.month, l.leap, state.lang) + Glossary.lunarDayName(l.day)
+const factsOf = (d, extra) => Almanac.dayFacts(d, { dayStart: state.dayStart, yearStart: state.yearStart, ...extra })
+const isToday = () => same(state.day, state.now)
+
+function animal(index, px, open) {
+  const side = (paths, fill, cls) => h('g', { class: 'half ' + cls, fill }, paths.map(d => h('path', { d })))
+  const { half, cut } = Zodiac.paths(index, px)
+  const s = Zodiac.SIZE
+  return h('svg', { width: px, height: px, viewBox: `${-s} ${-s} ${2 * s} ${2 * s}`, role: 'img', 'aria-label': both(Glossary.ANIMALS[index]), class: open ? 'open' : null },
+    animalParts(half, cut, side))
+}
+const animalParts = (half, cut, side) => [side(half, 'var(--urgent)', 'l'), side(half, 'var(--urgent)', 'r'), side(cut, 'var(--bg)', 'l'), side(cut, 'var(--bg)', 'r')]
+
+let unfolded = false
+function dial(facts) {
+  const at = (r, a) => `${(r * Math.sin(a)).toFixed(1)},${(-r * Math.cos(a)).toFixed(1)}`
+  const parts = []
+  const w = Math.PI / 6
+  const current = isToday() ? facts.currentHour : null
+  facts.hours.forEach((hour, i) => {
+    const a = (i - .5) * w + .022, b = (i + .5) * w - .022, R = i === current ? 202 : 192
+    const [x, y] = at(171, i * w).split(',')
+    const show = () => { state.hour = i; $('hourline').replaceChildren(...hourLine(facts)) }
+    const leave = () => { state.hour = null; $('hourline').replaceChildren(...hourLine(facts)) }
+    parts.push(h('g', { class: 'seg', onpointerenter: show, onpointerleave: leave },
+      h('path', { d: `M${at(148, a)} L${at(R, a)} A${R},${R} 0 0 1 ${at(R, b)} L${at(148, b)} A148,148 0 0 0 ${at(148, a)}Z`,
+        fill: hour.lucky ? 'var(--urgent)' : 'transparent', stroke: hour.lucky ? 'var(--urgent)' : 'var(--dim)', 'stroke-width': 1.5 }),
+      h('text', { x, y: +y + 9, 'text-anchor': 'middle', 'font-size': 25, class: 's', fill: hour.lucky ? 'var(--bg)' : 'var(--fg)' }, Glossary.BRANCHES[i])))
+  })
+  if (current !== null) {
+    const a = (state.now.hour + state.now.minute / 60) / 24 * 2 * Math.PI
+    parts.push(h('path', { d: `M${at(128, a - .05)} L${at(143, a)} L${at(128, a + .05)}Z`, fill: 'var(--fg)' }))
+  }
+  const { half, cut } = Zodiac.paths(facts.animal, 240)
+  const side = (paths, fill, cls) => h('g', { class: 'half ' + cls, fill }, paths.map(d => h('path', { d })))
+  const open = !unfolded
+  unfolded = true
+  const lucky = facts.hours.map((x, i) => x.lucky ? Glossary.BRANCHES[i] : '').join('')
+  return h('svg', { class: 'dial', viewBox: '-205 -205 410 410', role: 'img', 'aria-label': `${both(Glossary.ANIMALS[facts.animal])}. ${t('day.lucky')}: ${lucky}` },
+    parts, h('g', { transform: 'scale(1.12)', class: open ? 'open' : null }, animalParts(half, cut, side)))
+}
+function hourLine(facts) {
+  const i = state.hour ?? (isToday() ? facts.currentHour : null)
+  if (i === null) return [h('span', { class: 'dim' }, t('day.pickHour'))]
+  const hour = facts.hours[i]
+  const from = (i * 2 + 23) % 24
+  const spirit = t('day.hour', both(Glossary.SPIRITS[hour.spirit]))
+  return [h('b', { class: 's', style: 'font-size:19px' }, `${Glossary.BRANCHES[i]}${state.lang === 'zh-CN' ? '时' : '時'}　${hour.lucky ? '吉' : '凶'}`), ' ',
+    h('span', { class: 'dim' }, `${pad(from)}:00–${pad((from + 2) % 24)}:00${zh() ? '　' : ', ' + t(hour.lucky ? 'day.lucky' : 'day.unlucky') + ', '}${spirit}`)]
+}
+
+function termRow(id) {
+  const chinese = Glossary.termChinese(id, state.lang)
+  return h('div', { class: 't' }, h('b', {}, chinese), zh() ? null : h('span', {}, Glossary.term(id, state.lang)))
+}
+function termList(list, side) {
+  const count = zh() ? 10 : 5
+  const open = state.expanded === side
+  const shown = open ? list.terms : list.terms.slice(0, count)
+  const out = []
+  if (!list.terms.length) out.push(h('div', { class: 'note' }, list.nothingElse ? both(Glossary.TERMS.yuShi.slice(1)) : both(Glossary.TERMS.none.slice(1))))
+  out.push(h('div', { class: zh() ? 'words' : '' }, shown.map(termRow)))
+  if (list.nothingElse && list.terms.length && shown.length === list.terms.length) out.push(h('div', { class: 'note' }, both(Glossary.TERMS.yuShi.slice(1))))
+  if (list.terms.length > count) {
+    out.push(h('button', { class: 'note', 'aria-expanded': String(open), onclick: () => { state.expanded = open ? '' : side; render() } },
+      open ? t('day.less') : tn('day.more', list.terms.length - count)))
+  }
+  if (shown.some(id => Glossary.isMedical(id))) out.push(h('div', { class: 'note' }, t('day.medical')))
+  return out
+}
+function goodAndAvoid(facts) {
+  if (facts.avoidEverything) {
+    return [h('div', { class: 'all' }, h('h3', {}, h('i', { class: 'seal', style: 'font-style:normal' }, '忌'),
+      h('span', {}, h('b', { class: 's' }, Glossary.termChinese('zhuShi', state.lang)), zh() ? null : h('span', { style: 'display:block' }, Glossary.term('zhuShi', state.lang))))),
+    facts.good.terms.length ? h('p', { class: 'note' }, t('day.stillGood') + ' ' + facts.good.terms.map(id => zh() ? Glossary.termChinese(id, state.lang) : `${Glossary.termChinese(id, state.lang)} ${Glossary.term(id, state.lang)}`).join(zh() ? '、' : ', ')) : null]
+  }
+  const side = (cls, seal, title, list, name) => h('div', {}, h('h3', {}, h('i', { class: 'seal ' + cls, style: 'font-style:normal' }, seal), title), termList(list, name))
+  return [h('div', { class: 'yj' }, side('y', '宜', t('day.good'), facts.good, 'good'), side('', '忌', t('day.avoid'), facts.avoid, 'avoid'))]
+}
+function dayView() {
+  const facts = factsOf(isToday() ? state.now : state.day)
+  const place = (label, code) => h('div', {}, label, h('b', {}, cn(Glossary.DIRECTIONS[code])), zh() ? null : h('span', {}, word(Glossary.DIRECTIONS[code])))
+  const suffix = { year: '年', month: '月', day: '日' }
+  const belongs = (state.lang === 'zh-CN' ? '属' : '屬') + cn(Glossary.ANIMALS[facts.animal])
+  const view = [
+    state.expanded ? null : h('div', { class: 'hero' }, dial(facts), h('div', { class: 'columns' },
+      h('div', { class: 'v s big' }, lunarName(facts.lunar)),
+      h('div', { class: 'v s pillars' }, `${Glossary.pillarName(facts.yearPillar)}${suffix.year}　${belongs}`, h('br'), Glossary.pillarName(facts.monthPillar) + suffix.month, h('br'),
+        `${Glossary.pillarName(facts.dayPillar)}${suffix.day}　${cn(Glossary.OFFICERS[facts.officer])}${suffix.day}`))),
+    h('div', { class: 'under' }, h('span', { id: 'hourline' }, hourLine(facts)), h('span', { class: 'nav' },
+      h('button', { 'aria-label': t('day.previous'), onclick: () => move(-1) }, '‹'), h('span', { class: 'dim' }, longDate(state.day)),
+      h('button', { 'aria-label': t('day.next'), onclick: () => move(1) }, '›'), isToday() ? null : h('button', { onclick: today }, t('day.today')))),
+    ...goodAndAvoid(facts),
+    state.expanded ? null : h('div', { class: 'g' }, h('div', {}, t('day.clash'), h('b', {}, cn(Glossary.ANIMALS[facts.clash.animal])), zh() ? null : h('span', {}, word(Glossary.ANIMALS[facts.clash.animal]))),
+      place(t('day.joy'), facts.directions.joy), place(t('day.wealth'), facts.directions.wealth), place(t('day.fortune'), facts.directions.fortune))
+  ]
+  // The strict Observatory test passes for every date from 1980 to 2056.
+  const checked = state.day.year >= 1980 && state.day.year <= 2056
+  return [view, t('day.school') + (checked ? ' ' + t('day.observatory') : '')]
+}
+
+function cellLabel(c) {
+  if (c.label === 'festival') return cn(c.festivals[0].name)
+  if (c.label === 'term') return cn(Glossary.SOLAR_TERMS[c.solarTerm.index])
+  if (c.label === 'month') return Glossary.lunarMonthName(c.lunar.month, c.lunar.leap, state.lang)
+  return Glossary.lunarDayName(c.lunar.day)
+}
+function monthView() {
+  const { year, month } = state.day
+  const cells = Month.monthGrid(year, month, { firstDay: state.lang === 'en' || state.lang === 'de' || state.lang === 'zh-CN' ? 1 : 0, region: state.region, activity: state.activity, protect: state.protect })
+  const go = by => { const m = Month.shiftMonth(year, month, by); state.day = { ...m, day: Math.min(state.day.day, Almanac.daysInMonth(m.year, m.month)) }; render() }
+  const marks = { best: 'month.best', listed: 'month.listed', clash: 'month.clash', avoid: 'month.avoid' }
+  const facts = Almanac.dayFacts(state.day, { hours: false, yearStart: state.yearStart })
+  const picked = cells.find(c => same(c.date, state.day))
+  const special = [...picked.festivals.map(f => zh() ? cn(f.name) : `${cn(f.name)} ${text4(f.text)}`),
+    ...(picked.solarTerm ? [`${both(Glossary.SOLAR_TERMS[picked.solarTerm.index])} ${pad(picked.solarTerm.hour)}:${pad(picked.solarTerm.minute)}`] : [])]
+  const brief = (seal, list) => h('div', { class: 't' }, h('b', {}, seal), h('span', { style: 'text-align:left;flex:1' },
+    list.terms.slice(0, zh() ? 10 : 4).map(id => both([Glossary.termChinese(id, 'zh-TW'), Glossary.termChinese(id, 'zh-CN'), Glossary.term(id, 'en'), Glossary.term(id, 'de')])).join(zh() ? '、' : ', ') || both(Glossary.TERMS.none.slice(1))))
+  return [[
+    h('div', { class: 'head' }, h('h2', { class: 's' }, format(state.day, { month: 'long', year: 'numeric' })),
+      h('span', { class: 'nav' }, h('button', { 'aria-label': t('month.previous'), onclick: () => go(-1) }, '‹'), h('button', { style: 'font-size:14px', onclick: today }, t('day.today')), h('button', { 'aria-label': t('month.next'), onclick: () => go(1) }, '›'))),
+    h('div', { class: 'week' }, cells.slice(0, 7).map(c => h('span', {}, format(c.date, { weekday: 'short' })))),
+    h('div', { class: 'month' }, cells.map(c => h('button', {
+      class: ['cell', c.inMonth ? '' : 'out', c.dayType, same(c.date, state.now) ? 'now' : ''].join(' ').trim(),
+      'aria-pressed': String(same(c.date, state.day)), 'data-date': isoDate(c.date),
+      'aria-label': [longDate(c.date), cellLabel(c), c.dayType === 'off' ? t('month.holiday') : c.dayType === 'work' ? t('month.work') : '', c.mark ? t(marks[c.mark]) : ''].filter(Boolean).join(', '),
+      onclick: () => { state.day = c.date; render() }, ondblclick: () => { state.day = c.date; show('day') }
+    }, h('span', { class: 'n' }, String(c.date.day)), h('span', { class: 'l' + (c.label === 'day' ? '' : ' strong') }, cellLabel(c)), c.mark ? h('i', { class: 'mark ' + c.mark }) : null))),
+    h('div', { class: 'legend' }, h('span', {}, t('month.marks') + ' ', h('b', { class: 's', style: 'color:var(--fg)' }, Glossary.termChinese(state.activity, state.lang)), zh() ? '' : ' ' + Glossary.term(state.activity, state.lang)),
+      Object.entries(marks).filter(([m]) => m !== 'clash' || state.protect !== null).map(([m, key]) => h('span', {}, h('i', { class: 'mark ' + m }), ' ', t(key))),
+      h('span', {}, h('i', { class: 'rule' }), ' ', t('month.holiday')), state.region === 'CN' ? h('span', {}, h('i', { class: 'rule work' }), ' ', t('month.work')) : null),
+    h('div', { class: 'peek' }, h('div', { class: 'under', style: 'margin:0' }, h('b', { class: 's', style: 'font-size:19px' }, `${lunarName(facts.lunar)}　${Glossary.pillarName(facts.dayPillar)}日`),
+      h('span', { class: 'nav' }, h('span', { class: 'dim' }, longDate(state.day)), h('button', { onclick: () => show('day') }, t('month.open') + ' ›'))),
+      special.length ? h('div', { style: 'padding-top:4px' }, special.join(zh() ? '、' : ', ')) : null,
+      facts.avoidEverything ? h('p', { style: 'padding-top:6px' }, both(Glossary.TERMS.zhuShi.slice(1))) : [brief('宜', facts.good), brief('忌', facts.avoid)])
+  ], holidayNote()]
+}
+function holidayNote() {
+  const rest = Holidays.springBreak(NewYear.countdown(state.day).lunarYear, state.region)
+  if (!rest) return t('year.noHoliday')
+  return t('year.holiday', t('region.' + state.region), shortDate(rest.from), shortDate(rest.to)) + (rest.verified ? '' : ' ' + t('year.unverified'))
+}
+
+let ticket = 0
+function startSearch() {
+  const mine = ++ticket
+  state.search = Finder.createSearch({ activity: state.activity, from: state.now, to: Almanac.addDays(state.now, state.days - 1), protect: state.protect })
+  state.row = 0
+  const work = () => {
+    if (mine !== ticket) return
+    const done = Finder.step(state.search, 10, () => performance.now())
+    if (!done) requestAnimationFrame(work)
+    if (state.tab === 'find') fillResults()
+  }
+  work()
+}
+function fillResults() {
+  const box = $('results')
+  if (!box) return
+  const { results, done } = state.search
+  const seal = { best: ['吉', 'y'], listed: ['凶', ''], clash: [state.lang === 'zh-CN' ? '冲' : '沖', ''] }
+  box.replaceChildren(...results.map((r, i) => h('button', { class: 'r' + (r.status === 'clash' ? ' x' : ''), role: 'option', 'aria-selected': String(i === state.row), onclick: () => { state.row = i; fillResults() },
+    ondblclick: () => { state.day = r.date; show('day') } },
+    h('span', { class: 'd' }, shortDate(r.date)),
+    h('span', {}, h('b', {}, `${lunarName(r.lunar)}　${Glossary.pillarName(r.dayPillar)}日`), h('small', {}, `${format(r.date, { weekday: 'short' })}${zh() ? '　' : ', '}${t('find.clashes', word(Glossary.ANIMALS[r.clash]))}`)),
+    h('span', { class: 'm ' + seal[r.status][1], title: t('month.' + r.status) }, seal[r.status][0]))))
+  if (done && !results.length) box.append(h('p', { class: 'note' }, t('find.none')))
+  $('found').textContent = done ? tn('find.found', results.length) : '…'
+  const note = done ? Finder.returnToWorkNote(state.search, state.region) : null
+  $('note').replaceChildren(...(note ? [h('div', { class: 'box' }, h('b', { class: 's' }, `${note.date.month}月${note.date.day}日　忌${Glossary.termChinese(state.activity, state.lang)}`),
+    h('div', { style: 'margin-top:5px' }, t('find.back', t('region.' + state.region), shortDate(note.date)) + (note.next ? ' ' + t('find.nextBest', shortDate(note.next.date)) : '')))] : []))
+}
+function findView() {
+  const typing = state.typing !== null
+  const list = typing ? Finder.activities(state.typing) : []
+  const choose = id => { state.activity = id; state.typing = null; startSearch(); render() }
+  const input = h('input', { id: 'activity', 'aria-label': t('find.activity'), autocomplete: 'off', maxlength: 40, placeholder: t('find.search'),
+    oninput: e => { state.typing = e.target.value; state.pick = 0; render(); $('activity').focus() },
+    onfocus: () => { if (state.typing === null) { state.typing = ''; state.pick = 0; render(); $('activity').focus() } } })
+  input.value = typing ? state.typing : ''
+  const animals = h('select', { 'aria-label': t('find.skip'), onchange: e => { state.protect = e.target.value === '' ? null : +e.target.value; startSearch(); render() } },
+    h('option', { value: '', selected: state.protect === null }, t('find.nobody')), Glossary.ANIMALS.map((a, i) => h('option', { value: i, selected: i === state.protect }, both(a))))
+  const range = h('select', { 'aria-label': tn('find.days', state.days), onchange: e => { state.days = +e.target.value; startSearch(); render() } }, [29, 90, 365].map(n => h('option', { value: n, selected: n === state.days }, tn('find.days', n))))
+  return [[
+    h('div', { class: 'inp', onclick: () => $('activity').focus() }, typing ? null : h('span', {}, h('b', { class: 's', style: 'font-size:18px' }, Glossary.termChinese(state.activity, state.lang)), zh() ? '' : '　' + Glossary.term(state.activity, state.lang)), input),
+    typing ? h('div', { class: 'picks', role: 'listbox' }, list.length ? list.slice(0, 40).map((id, i) => h('button', { role: 'option', 'aria-selected': String(i === state.pick), onclick: () => choose(id) },
+      h('b', { class: 's' }, Glossary.termChinese(id, state.lang)), h('span', { class: 'dim' }, zh() ? word(Glossary.GROUPS[Glossary.group(id)]) : Glossary.term(id, state.lang)))) : h('p', { class: 'note', style: 'padding:8px 12px' }, t('find.noActivity'))) : null,
+    h('div', { class: 'inp' }, h('label', {}, t('find.skip') + ' ', animals), h('span', { class: 'dim' }, range, ` ${shortDate(state.now)} – ${shortDate(Almanac.addDays(state.now, state.days - 1))}`)),
+    h('div', { id: 'found', class: 'dim', style: 'font-size:13px' }), h('div', { id: 'results', role: 'listbox' }), h('div', { id: 'note' })
+  ], state.message || t('find.keys')]
+}
+
+function yearView() {
+  const c = NewYear.countdown(state.now)
+  const name = t('year.name.' + c.animal)
+  const pillar = Glossary.pillarName(c.pillar) + '年'
+  const words = {
+    before: () => [h('div', { class: 's num' }, String(c.days)), h('div', {}, tn('year.daysTo', c.days, name))],
+    newYear: () => [h('div', { class: 's num words2' }, state.lang === 'zh-CN' ? '新年快乐' : '新年快樂'), h('div', {}, zh() ? t('year.begins', name) : `${t('year.happy')}. ${t('year.begins', name)}`)],
+    season: () => [h('div', { class: 's num words2' }, '正月' + Glossary.lunarDayName(c.dayOfYear)), h('div', {}, t('year.season', c.dayOfYear, name))]
+  }[c.phase]()
+  const list = NewYear.customs(c.lunarYear, state.region)
+  const at = Almanac.toDayNumber(state.now)
+  return [[
+    h('div', { class: 'count' }, animal(c.animal, 212, false), h('div', {}, words, h('div', { class: 's dim', style: 'font-size:20px' }, pillar))),
+    h('div', { style: 'margin-top:14px' }, list.map(e => {
+      const n = Almanac.toDayNumber(e.date)
+      return h('div', { class: ['line', e.holiday ? 'off' : '', n < at ? 'past' : n === at ? 'now' : ''].join(' ') }, h('i'), h('span', { class: 'dim' }, shortDate(e.date)), h('b', { class: 's' }, cn(e.name)),
+        h('span', {}, text4(e.text) + (e.time ? `, ${pad(e.time.hour)}:${pad(e.time.minute)}` : '')))
+    })),
+    h('div', { class: 'tai' }, h('b', { class: 's' }, state.lang === 'zh-CN' ? '犯太岁' : '犯太歲'), h('span', {}, NewYear.taiSui(c.animal).map(x => both(Glossary.ANIMALS[x.animal])).join(zh() ? '、' : ', '))),
+    h('div', { class: 'dim', style: 'font-size:13px' }, (zh() ? '' : t('year.taiSui') + '. ') + t('year.schools'))
+  ], holidayNoteFor(c.lunarYear)]
+}
+function holidayNoteFor(year) {
+  const rest = Holidays.springBreak(year, state.region)
+  return rest ? t('year.holiday', t('region.' + state.region), shortDate(rest.from), shortDate(rest.to)) + (rest.verified ? '' : ' ' + t('year.unverified')) : t('year.noHoliday')
+}
+
+function render() {
+  document.documentElement.lang = state.lang
+  document.documentElement.dataset.theme = state.theme
+  const glyphs = { day: '日', month: '月', find: state.lang === 'zh-CN' ? '择日' : '擇日', year: '年' }
+  $('tabs').replaceChildren(...TABS.map(id => h('button', { role: 'tab', 'aria-selected': String(state.tab === id), onclick: () => show(id) }, zh() ? t('tab.' + id) : `${glyphs[id]} ${t('tab.' + id)}`)))
+  const today = factsOf(state.now, { hours: false })
+  $('chip').replaceChildren(animal(today.animal, 22, false), h('span', { class: 's' }, lunarName(today.lunar)))
+  const [view, source] = { day: dayView, month: monthView, find: findView, year: yearView }[state.tab]()
+  $('view').replaceChildren(...view.flat().filter(Boolean))
+  $('src').textContent = source
+  if (state.tab === 'find') fillResults()
+  tools()
+}
+function show(tab) {
+  state.tab = tab
+  state.expanded = ''
+  state.message = ''
+  state.typing = null
+  if (tab === 'find' && !state.search) startSearch()
+  render()
+  $('view').scrollTop = 0
+}
+function move(days) {
+  const next = Almanac.addDays(state.day, days)
+  if (next.year < 1901 || next.year > 2100) return
+  state.day = next
+  state.hour = null
+  render()
+}
+function today() { state.day = dayOf(state.now); state.hour = null; render() }
+function say(text) { state.message = text; $('src').textContent = text }
+
+function tools() {
+  const pick = (label, key, options) => h('label', {}, label, h('select', { onchange: e => { state[key] = e.target.value; unfolded = false; if (state.search) startSearch(); render() } }, options.map(o => h('option', { value: o, selected: state[key] === o }, o))))
+  $('tools').replaceChildren(h('b', {}, 'Prototype settings'),
+    h('label', {}, 'Date and time', h('input', { type: 'datetime-local', value: `${isoDate(state.now)}T${pad(state.now.hour)}:${pad(state.now.minute)}`, min: '1901-01-01T00:00', max: '2099-12-31T23:59',
+      onchange: e => { if (!e.target.value) return; const p = new URLSearchParams(location.search); p.set('date', e.target.value); for (const k of ['tab', 'lang', 'theme', 'region']) p.set(k, state[k]); location.search = p } })),
+    pick('Language', 'lang', Glossary.LANGUAGES), pick('Theme', 'theme', ['dark', 'light']), pick('Region', 'region', Festivals.REGIONS),
+    pick('Day starts at', 'dayStart', ['midnight', 'zi']), pick('Zodiac year starts at', 'yearStart', ['newYear', 'lichun']))
+}
+
+function selected() {
+  return state.tab === 'find' ? state.search.results[state.row]?.date : state.day
+}
+async function copy() {
+  const date = selected()
+  if (!date) return
+  try { await navigator.clipboard.writeText(isoDate(date)) } catch { return say(isoDate(date)) }
+  say(t('find.copied', isoDate(date)))
+}
+function save() {
+  const date = selected()
+  if (!date) return
+  const d = new Date()
+  const f = Almanac.dayFacts(date, { hours: false })
+  const title = state.tab === 'find' ? `${Glossary.termChinese(state.activity, state.lang)}${zh() ? '' : ' ' + Glossary.term(state.activity, state.lang)}` : `${lunarName(f.lunar)}`
+  const text = Ics.calendar({ date, end: Almanac.addDays(date, 1), title, note: `${lunarName(f.lunar)} ${Glossary.pillarName(f.dayPillar)}日. ${t('day.school')}`, id: state.tab === 'find' ? state.activity : 'day',
+    now: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() } })
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }))
+  const name = `omaspicious-${isoDate(date)}.ics`
+  h('a', { href: url, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  say(t('find.saved', name))
+}
+function toggle(open) { $('panel').hidden = !open; $('chip').setAttribute('aria-expanded', String(open)) }
+$('chip').addEventListener('click', () => toggle($('panel').hidden))
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+  const typing = e.target.id === 'activity'
+  if (e.key === 'Escape') {
+    if (typing) { state.typing = null; render() } else toggle(false)
+    return
+  }
+  if (typing) {
+    const list = Finder.activities(state.typing).slice(0, 40)
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      state.pick = Math.max(0, Math.min(list.length - 1, state.pick + (e.key === 'ArrowDown' ? 1 : -1)))
+      render(); $('activity').focus()
+      document.querySelector('.picks [aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'Enter' && list.length) document.querySelectorAll('.picks button')[state.pick].click()
+    return
+  }
+  if (['INPUT', 'SELECT'].includes(e.target.tagName) || $('panel').hidden) return
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
+  if (state.tab === 'find' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault()
+    state.row = Math.max(0, Math.min(state.search.results.length - 1, state.row + Math.sign(step)))
+    fillResults()
+    document.querySelector('#results [aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
+  } else if (step && (state.tab === 'day' || state.tab === 'month')) { e.preventDefault(); move(step) }
+  else if (/^[1-4]$/.test(e.key)) show(TABS[e.key - 1])
+  else if (e.key === 't' || e.key === 'T') today()
+  else if (e.key === '/') { e.preventDefault(); show('find'); $('activity').focus() }
+  else if (e.key === 'e' || e.key === 'E') save()
+  else if (e.key === 'Enter' && e.target.closest('[role=option]')) { e.preventDefault(); copy() }
+  else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') copy()
+})
+if (state.tab === 'find') startSearch()
+render()
+</script>
+</body>
+</html>
