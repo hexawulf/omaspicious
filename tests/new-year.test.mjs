@@ -116,3 +116,24 @@ test('festivals of a day, and none in a leap month', () => {
   assert.deepEqual(on('2028-05-28', 'TW'), ['dragonBoat'])
   assert.deepEqual(on('2028-06-27', 'TW'), [])
 })
+
+test('every lunar month starts on the Observatory\'s date, from lunar to Gregorian', () => {
+  const table = JSON.parse(readFileSync(new URL('./fixtures/hko-1901-2100.json', import.meta.url)))
+  let year = 1901
+  let checked = 0
+  for (const row of table.months.slice(table.months.findIndex(r => r.endsWith(' 1')))) {
+    const [date, month] = row.split(' ')
+    if (month === '1') year = +date.slice(0, 4)
+    assert.equal(iso(NewYear.lunarDate(year, +month, 1)), date, `${year}/${month}`)
+    checked++
+  }
+  assert.ok(checked > 2460, String(checked))
+})
+
+test('重陽 2057 is on 6 October', () => {
+  assert.equal(iso(NewYear.lunarDate(2057, 9, 9)), '2057-10-06')
+  assert.equal(iso(NewYear.lunarDate(2057, 9, 0)), '2057-10-27')
+  const names = date => Festivals.festivalsOf(Almanac.dayFacts(ymd(date), { hours: false }), 'TW').map(f => f.id)
+  assert.deepEqual(plain(names('2057-10-06')), ['doubleNinth'])
+  assert.deepEqual(plain(names('2057-10-07')), [])
+})
