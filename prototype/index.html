@@ -330,8 +330,8 @@ function dayView() {
     state.expanded ? null : h('div', { class: 'g' }, h('div', {}, t('day.clash'), h('b', {}, cn(Glossary.ANIMALS[facts.clash.animal])), zh() ? null : h('span', {}, word(Glossary.ANIMALS[facts.clash.animal]))),
       place(t('day.joy'), facts.directions.joy), place(t('day.wealth'), facts.directions.wealth), place(t('day.fortune'), facts.directions.fortune))
   ]
-  // The strict Observatory test passes for every date from 1980 to 2056.
-  const checked = state.day.year >= 1980 && state.day.year <= 2056
+  // The Observatory test covers every date in this range.
+  const checked = state.day.year >= 1901 && state.day.year <= 2100
   return [view, t('day.school') + (checked ? ' ' + t('day.observatory') : '')]
 }
 
@@ -349,7 +349,7 @@ function monthView() {
   const facts = Almanac.dayFacts(state.day, { hours: false, yearStart: state.yearStart })
   const picked = cells.find(c => same(c.date, state.day))
   const special = [...picked.festivals.map(f => zh() ? cn(f.name) : `${cn(f.name)} ${text4(f.text)}`),
-    ...(picked.solarTerm ? [`${both(Glossary.SOLAR_TERMS[picked.solarTerm.index])} ${pad(picked.solarTerm.hour)}:${pad(picked.solarTerm.minute)}`] : [])]
+    ...(picked.solarTerm ? [`${both(Glossary.SOLAR_TERMS[picked.solarTerm.index])}${picked.solarTerm.hour === null ? '' : ` ${pad(picked.solarTerm.hour)}:${pad(picked.solarTerm.minute)}`}`] : [])]
   const brief = (seal, list) => h('div', { class: 't' }, h('b', {}, seal), h('span', { style: 'text-align:left;flex:1' },
     list.terms.slice(0, zh() ? 10 : 4).map(id => both([Glossary.termChinese(id, 'zh-TW'), Glossary.termChinese(id, 'zh-CN'), Glossary.term(id, 'en'), Glossary.term(id, 'de')])).join(zh() ? '、' : ', ') || both(Glossary.TERMS.none.slice(1))))
   return [[
