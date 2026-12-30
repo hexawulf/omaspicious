@@ -112,6 +112,7 @@ ShellRoot {
   property var jobs: []
   property int at: -1
   property var stage: null
+  property bool worked: false
 
   FloatingWindow {
     id: win
@@ -142,13 +143,20 @@ ShellRoot {
     settle.restart()
   }
   function take() {
-    // A search or a month is worked out over several frames.
-    if (stage.model.worker.running) { settle.restart(); return }
+    // A search or a month is worked out over several frames, and then the card has to grow.
+    if (stage.model.worker.running || worked) { worked = stage.model.worker.running; settle.restart(); return }
     var job = jobs[at]
     var result = stage.report()
     result.index = job.index
     result.out = job.out
     if (!job.out) { console.log("SHOT " + JSON.stringify(result)); next(); return }
+    // Drawing once lays everything out, even while the window itself is not shown.
+    stage.grabToImage(function () { root.save(job) })
+  }
+  function save(job) {
+    var result = stage.report()
+    result.index = job.index
+    result.out = job.out
     var f = stage.frame()
     stage.grabToImage(function (picture) {
       picture.saveToFile(job.out)

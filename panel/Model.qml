@@ -133,8 +133,12 @@ QtObject {
   function format(d, pattern) {
     return new Date(d.year, d.month - 1, d.day, 12).toLocaleDateString(locale, pattern)
   }
+  // German gives "Mo.". Without the full stop, as calendars print it.
+  function weekday(d) {
+    return format(d, "ddd").replace(/\.$/, "")
+  }
   function shortDate(d) {
-    return zh ? d.month + "月" + d.day + "日" : format(d, lang === "de" ? "d. MMM" : "d MMM")
+    return zh ? d.month + "月" + d.day + "日" : format(d, lang === "de" ? "d. MMM" : "d MMM").replace(" ", "\u00a0")
   }
   function longDate(d) {
     return format(d, zh ? "yyyy年M月d日dddd" : lang === "de" ? "dddd, d. MMM yyyy" : "dddd, d MMM yyyy")
@@ -385,7 +389,7 @@ QtObject {
     return lunarName(r.lunar) + "　" + Glossary.pillarName(r.dayPillar) + "日"
   }
   function rowText(r) {
-    return format(r.date, "ddd") + comma + t("find.clashes", word(Glossary.ANIMALS[r.clash]))
+    return weekday(r.date) + comma + t("find.clashes", word(Glossary.ANIMALS[r.clash]))
   }
   function rowSeal(r) {
     return { best: "吉", listed: "凶", clash: lang === "zh-CN" ? "冲" : "沖" }[r.status]

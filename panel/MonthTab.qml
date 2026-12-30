@@ -40,7 +40,7 @@ Column {
         x: root.edge(index)
         width: root.edge(index + 1) - x
         horizontalAlignment: Text.AlignHCenter
-        text: m.format(m.gridDate(index), "ddd")
+        text: m.weekday(m.gridDate(index))
       }
     }
   }
