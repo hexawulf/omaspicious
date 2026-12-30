@@ -28,6 +28,8 @@ Column {
         size: m.countdown.phase === "before" ? 104 : 58
         lineHeight: Math.round(m.px(m.countdown.phase === "before" ? 92 : 58))
         lineHeightMode: Text.FixedHeight
+        // Large type leaves much air under it. The next line belongs close to it.
+        bottomPadding: -Math.round(m.px(m.countdown.phase === "before" ? 26 : 9))
         text: m.countTitle()
       }
       Label { m: root.m; width: parent.width; wrapMode: Text.Wrap; text: m.countText() }

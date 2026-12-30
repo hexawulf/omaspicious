@@ -9,6 +9,11 @@ Column {
   signal findRequested()
 
   readonly property real cellHeight: Math.round(m.px(m.compact ? 62 : 78))
+  function places(fits) {
+    var list = []
+    for (var i = 0; i < m.cells.length; i++) if (fits(m.cells[i])) list.push(i)
+    return list
+  }
   // Whole pixels, so that all lines are equally thick.
   function edge(column) { return Math.round((width - 1) * column / 7) }
 
@@ -40,7 +45,7 @@ Column {
         x: root.edge(index)
         width: root.edge(index + 1) - x
         horizontalAlignment: Text.AlignHCenter
-        text: m.format(m.gridDate(index), "ddd")
+        text: m.weekday(m.gridDate(index))
       }
     }
   }
@@ -58,28 +63,14 @@ Column {
         // Until the almanac is ready a cell shows only its date.
         readonly property var c: root.m.cells[index] || null
         readonly property var date: root.m.gridDate(index)
-        readonly property bool chosen: root.m.same(date, root.m.day)
-        readonly property bool outside: date.month !== root.m.day.month
+        readonly property bool outside: date.month !== root.m.shown.month
         x: root.edge(index % 7)
         y: Math.floor(index / 7) * root.cellHeight
         width: root.edge(index % 7 + 1) - x + 1
         height: root.cellHeight + 1
-        clip: true
-        z: chosen ? 1 : 0
         Accessible.role: Accessible.Button
         Accessible.name: c ? root.m.cellText(c) : root.m.longDate(date)
         Accessible.onPressAction: root.m.day = cell.date
-
-        Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: root.m.line }
-        Rail {
-          m: root.m
-          visible: !!cell.c && cell.c.dayType !== ""
-          working: visible && cell.c.dayType === "work"
-          x: 1
-          y: 1
-          width: parent.width - 2
-        }
-        Rectangle { visible: cell.chosen; anchors.fill: parent; color: "transparent"; border.width: Math.max(1, root.m.px(2)); border.color: root.m.fg }
 
         Column {
           x: root.m.px(9)
@@ -97,12 +88,12 @@ Column {
             lineHeightMode: Text.FixedHeight
             text: cell.date.day
 
-            Rectangle {
-              visible: root.m.same(cell.date, root.m.now)
-              y: parent.height - root.m.px(1)
-              width: parent.width
-              height: Math.max(2, root.m.px(3))
-              color: root.m.urgent
+            // Today.
+            Loader {
+              active: root.m.same(cell.date, root.m.now)
+              y: number.height - root.m.px(1)
+              width: number.width
+              sourceComponent: Rectangle { implicitHeight: Math.max(2, root.m.px(3)); color: root.m.urgent }
             }
           }
           Label {
@@ -117,21 +108,62 @@ Column {
             text: cell.c ? m.cellLabel(cell.c) : " "
           }
         }
-        Mark {
-          m: root.m
-          kind: cell.c ? m.markOf(cell.c) : ""
-          x: parent.width - width - m.px(9)
-          y: m.px(m.compact ? 9 : 12)
-        }
-        MouseArea {
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.m.day = cell.date
-          onDoubleClicked: {
-            root.m.day = cell.date
-            root.m.show("day")
-          }
-        }
+      }
+    }
+
+    Repeater {
+      model: 8
+      Rectangle { required property int index; x: root.edge(index); width: 1; height: 6 * root.cellHeight + 1; color: root.m.line }
+    }
+    Repeater {
+      model: 7
+      Rectangle { required property int index; y: index * root.cellHeight; width: root.width; height: 1; color: root.m.line }
+    }
+
+    // Few days have a bar or a mark, so these are not part of every cell.
+    Repeater {
+      model: root.places(function(c) { return c.dayType !== "" })
+      Rail {
+        required property int modelData
+        m: root.m
+        working: root.m.cells[modelData].dayType === "work"
+        x: root.edge(modelData % 7) + 1
+        y: Math.floor(modelData / 7) * root.cellHeight + 1
+        width: root.edge(modelData % 7 + 1) - x
+      }
+    }
+    Repeater {
+      model: root.places(function(c) { return root.m.markOf(c) !== "" })
+      Mark {
+        required property int modelData
+        m: root.m
+        kind: { var c = root.m.cells[modelData]; return c ? m.markOf(c) : "" }
+        x: root.edge(modelData % 7 + 1) + 1 - width - m.px(9)
+        y: Math.floor(modelData / 7) * root.cellHeight + m.px(m.compact ? 9 : 12)
+      }
+    }
+    Rectangle {
+      readonly property int place: Almanac.toDayNumber(root.m.day) - root.m.shown.start
+      visible: place >= 0 && place < 42
+      x: root.edge(place % 7)
+      y: Math.floor(place / 7) * root.cellHeight
+      width: root.edge(place % 7 + 1) - x + 1
+      height: root.cellHeight + 1
+      color: "transparent"
+      border.width: Math.max(1, root.m.px(2))
+      border.color: root.m.fg
+    }
+    MouseArea {
+      anchors.fill: parent
+      cursorShape: Qt.PointingHandCursor
+      function dateAt(x, y) {
+        for (var column = 6; column > 0 && x < root.edge(column); column--);
+        return root.m.gridDate(Math.min(5, Math.floor(y / root.cellHeight)) * 7 + column)
+      }
+      onClicked: function(mouse) { root.m.day = dateAt(mouse.x, mouse.y) }
+      onDoubleClicked: function(mouse) {
+        root.m.day = dateAt(mouse.x, mouse.y)
+        root.m.show("day")
       }
     }
   }

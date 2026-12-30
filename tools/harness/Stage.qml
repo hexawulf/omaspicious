@@ -85,6 +85,9 @@ Rectangle {
     Style.reduceMotion = true
     job = next
     m.settings = next.settings || {}
+    m.chosen = false
+    m.activity = "kaiShi"
+    m.days = 29
     m.now = next.now
     m.day = next.day || { year: next.now.year, month: next.now.month, day: next.now.day }
     m.show(next.tab || "day")

@@ -12,23 +12,23 @@ PanelKeyCatcher {
   readonly property real sidePad: m.px(28)
   readonly property real topPad: m.px(m.compact ? 16 : 24)
   readonly property real footPad: m.px(m.compact ? 10 : 16)
-  readonly property real tabHeight: tab.item ? tab.item.implicitHeight : 0
+  readonly property real tabHeight: currentTab ? currentTab.implicitHeight : 0
   readonly property real frameHeight: topPad + tabs.height + gapBelow + foot.height + footPad
   readonly property real gapBelow: m.px(m.compact ? 12 : 18)
   readonly property bool scrolls: tabHeight > view.height + 0.5
-  readonly property Item currentTab: tab.item
+  readonly property Item currentTab: (m.tab === "find" ? finder.item : tab.item) as Item
 
   // Copying and saving is the window's work.
   signal copyRequested()
   signal saveRequested()
 
   // The activity field takes the keys while someone types in it.
-  readonly property var find: m.tab === "find" ? tab.item : null
+  readonly property FindTab find: m.tab === "find" ? finder.item as FindTab : null
   blocked: !!find && find.typing
 
   function search() {
     m.show("find")
-    tab.item.startTyping()
+    find.startTyping()
   }
   function scrollTo(top, bottom) {
     var last = Math.max(0, view.contentHeight - view.height)
@@ -122,8 +122,22 @@ PanelKeyCatcher {
     Loader {
       id: tab
       width: view.width
-      sourceComponent: ({ day: dayTab, month: monthTab, find: findTab, year: yearTab })[root.m.tab]
+      sourceComponent: ({ day: dayTab, month: monthTab, find: null, year: yearTab })[root.m.tab]
       onLoaded: view.contentY = 0
+    }
+    // The find tab stays once it was open. A long list takes time to build and to clear away.
+    Loader {
+      id: finder
+      property bool wanted: root.m.tab === "find"
+      onWantedChanged: if (wanted) {
+        active = true
+        view.contentY = 0
+      }
+      width: view.width
+      visible: wanted
+      active: false
+      sourceComponent: findTab
+      Component.onCompleted: if (wanted) active = true
     }
   }
 
