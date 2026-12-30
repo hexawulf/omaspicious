@@ -83,16 +83,10 @@ test('Taiwan 2027: weekends and holidays make 121 days off, with no make-up days
   assert.equal(off.length + weekends, 121)
 })
 
-test('only Taiwan 2027 and Hong Kong are marked as checked', () => {
-  assert.deepEqual([2026, 2027, 2028].map(y => Holidays.yearStatus(y, 'TW')), ['', 'verified', ''])
-  assert.deepEqual([2025, 2026, 2027, 2028].map(y => Holidays.yearStatus(y, 'HK')), ['', 'verified', 'verified', ''])
-  assert.deepEqual([2026, 2027, 2040].map(y => Holidays.yearStatus(y, 'CN')), ['unverified', 'unverified', ''])
-})
-
-test('the temple count names the Dragon for 2027 only', () => {
-  assert.deepEqual(plain(NewYear.templeCount(2027)), { use: 4, instead: 0 })
-  assert.ok(NewYear.taiSui(7).some(e => e.animal === 0) && !NewYear.taiSui(7).some(e => e.animal === 4))
-  for (let year = 1901; year <= 2100; year++) if (year !== 2027) assert.equal(NewYear.templeCount(year), null)
+test('holidays are known for these years only', () => {
+  assert.deepEqual([2026, 2027, 2028].map(y => Holidays.knowsYear(y, 'TW')), [false, true, false])
+  assert.deepEqual([2025, 2026, 2027, 2028].map(y => Holidays.knowsYear(y, 'HK')), [false, true, true, false])
+  assert.deepEqual([2000, 2001, 2026, 2027, 2028].map(y => Holidays.knowsYear(y, 'CN')), [false, true, true, true, false])
 })
 
 test('the kept mainland holidays equal the library, day by day', () => {

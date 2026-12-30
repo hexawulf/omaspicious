@@ -4,6 +4,7 @@
   "name": "Omaspicious 吉日",
   "version": "1.0.0",
   "author": "0xWulf",
+  "license": "MIT",
   "description": "Chinese almanac (黃曆): lucky days, 宜 and 忌 with a plain translation, a day finder and Lunar New Year",
   "kinds": [
     "bar-widget",

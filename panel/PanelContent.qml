@@ -7,6 +7,10 @@ import qs.Ui
 PanelKeyCatcher {
   id: root
   required property Model m
+  // Omarchy mirrors a panel when its own language is read from right to left. Ours never is: every
+  // language of this plugin, English for all others included, is read from left to right.
+  LayoutMirroring.enabled: false
+  LayoutMirroring.childrenInherit: true
   property real roomHeight: 10000    // the most the card may take
 
   readonly property real sidePad: m.px(28)

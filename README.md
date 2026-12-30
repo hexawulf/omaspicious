@@ -22,11 +22,12 @@ Text comes in Traditional Chinese (Taiwan), Simplified Chinese, English and Germ
 **These steps are untested on a real desktop.** They follow the documentation of Omarchy 4.6.
 
 ```bash
-omarchy plugin add https://github.com/hexawulf/omaspicious.git
-omarchy plugin enable io.github.hexawulf.omaspicious
+omarchy plugin add https://github.com/hexawulf/omaspicious.git --enable
 ```
 
-The lunar date then stands to the right of the clock. To put it somewhere else, add for example `--section right`.
+Omarchy shows a warning and asks you to confirm. In a terminal it also asks where in the bar the widget goes.
+
+The suggested place, `centerEnd`, is to the right of the clock. You can move the widget later, for example with `omarchy bar move io.github.hexawulf.omaspicious --section right`.
 
 A plugin runs inside the Omarchy shell with your rights. Read the code before you enable it.
 
@@ -35,6 +36,12 @@ To take it off again:
 ```bash
 omarchy plugin remove io.github.hexawulf.omaspicious
 ```
+
+This also removes its settings from the bar. If you had switched on `observatory` or `reminders`, a small folder stays behind: `~/.local/state/omaspicious`. You can delete it.
+
+### What it needs
+
+Omarchy 4.6. There is nothing else to install. The plugin calls a few programs that come with Omarchy: `wl-copy` to copy a date, `bash` and `xdg-user-dir` to save an `.ics` file, `curl` for the Observatory check, `omarchy-notification-send` for reminders and `mkdir` for its state folder. It needs no administrator rights and starts no background service of its own outside the Omarchy shell.
 
 ## Keyboard
 
@@ -89,7 +96,7 @@ In seven places the calendar engine puts a new moon or a solar term on the other
 
 The Observatory itself says that some future dates near midnight may be off by one day. For new moons these are 28 September 2057, 4 September 2089 and 7 August 2097.
 
-Public holidays cover Taiwan in 2027, Hong Kong in 2026 and 2027, and mainland China up to 2027. The Taiwan dates come from a public copy of the official calendar. The mainland dates have not been checked against the official notice yet.
+Public holidays cover Taiwan in 2027, Hong Kong in 2026 and 2027, and mainland China up to 2027. For other years the panel says that it has no holiday data.
 
 ## Privacy
 

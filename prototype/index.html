@@ -412,8 +412,8 @@ function monthView() {
 }
 // The month tab needs what is known about the shown year, the New Year tab the dates of the break.
 function railNote() {
-  const status = Holidays.yearStatus(state.day.year, state.region)
-  return status ? sentences(t('month.rail', t('region.' + state.region)), status === 'unverified' && t('year.unverified')) : t('year.noHoliday')
+  const status = Holidays.knowsYear(state.day.year, state.region)
+  return status ? t('month.rail', t('region.' + state.region)) : t('year.noHoliday')
 }
 
 let ticket = 0
@@ -476,7 +476,6 @@ function yearView() {
   }[c.phase]()
   const list = NewYear.customs(c.lunarYear, state.region)
   const at = Almanac.toDayNumber(state.now)
-  const temple = NewYear.templeCount(c.lunarYear)
   return [[
     h('div', { class: 'count' }, animal(c.animal, 212, false), h('div', {}, words, h('div', { class: 's dim', style: 'font-size:20px' }, pillar))),
     h('div', { style: 'margin-top:14px' }, list.map(e => {
@@ -485,12 +484,12 @@ function yearView() {
         h('span', {}, text4(e.text) + (e.time ? `${comma()}${pad(e.time.hour)}:${pad(e.time.minute)}` : '')))
     })),
     h('div', { class: 'tai' }, h('b', { class: 's' }, state.lang === 'zh-CN' ? '犯太岁' : '犯太歲'), h('span', {}, NewYear.taiSui(c.animal).map(x => both(Glossary.ANIMALS[x.animal])).join(zh() ? '、' : ', '))),
-    h('div', { class: 'dim', style: 'font-size:13px' }, sentences(!zh() && t('year.taiSui') + '.', t('year.schools'), temple && t('year.temples', c.lunarYear, word(Glossary.ANIMALS[temple.use]), word(Glossary.ANIMALS[temple.instead]))))
+    h('div', { class: 'dim', style: 'font-size:13px' }, !zh() && t('year.taiSui') + '.')
   ], holidayNoteFor(c.lunarYear)]
 }
 function holidayNoteFor(year) {
   const rest = Holidays.springBreak(year, state.region)
-  return rest ? sentences(t('year.holiday', t('region.' + state.region), shortDate(rest.from), shortDate(rest.to)), !rest.verified && t('year.unverified')) : t('year.noHoliday')
+  return rest ? t('year.holiday', t('region.' + state.region), shortDate(rest.from), shortDate(rest.to)) : t('year.noHoliday')
 }
 
 function render() {
