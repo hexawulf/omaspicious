@@ -39,8 +39,8 @@
   "month.hint": "Tätigkeit wählen, um ihre Tage zu markieren",
   "find.activity": "Vorhaben",
   "find.search": "/ zum Suchen",
-  "find.skip": "Tage meiden im Konflikt mit",
-  "find.nobody": "niemandem",
+  "find.skip": "Konflikttage auslassen für",
+  "find.nobody": "niemanden",
   "find.days": {
     "one": "%1 Tag",
     "other": "%1 Tage"

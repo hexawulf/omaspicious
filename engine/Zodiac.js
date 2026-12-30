@@ -1,9 +1,10 @@
 .pragma library
 
 // The twelve animals as folded paper cuts, by branch index (0 is the Rat).
-// Each is the right half only. Draw it, mirror it with scale(-1, 1), then do the same with the cuts.
+// Each is the right half only. Draw outlines(), not a half and its mirror: two shapes that only touch
+// leave a hairline along the fold.
 //   half  filled with the ink colour
-//   cut   filled with the background colour, on top
+//   cut   taken out of the ink
 //   small  the same two lists for sizes below SMALL_PX, where fine cuts turn to noise
 // All paths fit a box from -SIZE to SIZE around the fold.
 
@@ -187,13 +188,14 @@ var ANIMALS = [
     ],
     small: {
       half: [
-        'M0,-62 C20,-62 34,-48 34,-33 C34,-18 18,-6 0,-4 Z',
-        'M0,-62 L7,-62 L7,-78 L26,-99 L16,-106 L0,-89 Z',
-        'M42,-20 C62,-14 72,4 61,20 C48,35 20,35 0,35 L0,12 C20,10 37,0 42,-20 Z',
-        'M67,30 C93,36 106,54 98,76 C88,99 40,103 0,103 L0,49 C26,49 54,47 67,30 Z'
+        'M0,-106 C18,-106 30,-94 30,-78 C30,-62 16,-50 0,-48 Z',
+        'M40,-82 C80,-84 104,-52 96,-20 C88,8 44,20 30,44 L30,58 C60,58 96,58 98,80 C100,102 60,106 0,106 L0,-34 C24,-36 42,-54 40,-82 Z'
       ],
       cut: [
-        'M0,69 C30,69 56,67 76,57 C72,75 40,83 0,83 Z'
+        'M9,-78 a7,8 0 1 0 14,0 a7,8 0 1 0 -14,0 Z',
+        'M54,-52 C68,-46 72,-30 62,-18 C50,-16 44,-26 46,-34 C54,-36 56,-44 54,-52 Z',
+        'M0,-10 C12,-10 20,-12 28,-18 C24,0 12,6 0,6 Z',
+        'M0,76 C30,76 54,76 70,74 C68,90 30,90 0,90 Z'
       ]
     }
   },
@@ -292,19 +294,19 @@ var ANIMALS = [
   {
     id: 'rooster',
     half: [
-      'M0,-106 C10,-100 13,-88 11,-78 C16,-94 28,-102 42,-98 C45,-86 40,-75 33,-67 C44,-75 58,-74 66,-64 C60,-50 44,-43 28,-43 C16,-47 8,-49 0,-49 Z',
-      'M0,-42 C30,-43 54,-26 56,0 C57,16 50,28 40,35 C36,14 20,-4 0,-20 Z',
-      'M0,-10 C14,2 26,16 30,30 C20,33 10,38 0,46 Z',
-      'M0,55 C7,47 15,42 24,39 C18,54 9,68 0,80 Z',
-      'M33,42 C47,46 54,62 49,80 C44,96 22,97 16,82 C13,70 24,58 33,42 Z',
-      'M62,-10 C68,14 84,34 106,44 C88,50 70,42 58,28 C62,16 63,2 62,-10 Z',
-      'M55,36 C64,54 78,68 96,74 C82,82 66,76 56,64 C57,54 57,44 55,36 Z'
+      'M0,-106 C9,-100 13,-90 12,-79 C16,-94 27,-102 40,-101 C45,-89 41,-77 34,-69 C44,-77 57,-77 66,-68 C60,-54 44,-47 27,-47 C16,-51 8,-52 0,-52 Z',
+      'M0,-45 C30,-46 50,-28 50,-3 C50,10 45,20 37,27 L30,10 C22,-6 12,-17 0,-24 Z',
+      'M0,-16 C12,-8 21,3 26,17 C17,16 8,17 0,20 Z',
+      'M0,26 C8,22 17,21 25,23 C19,34 10,44 0,52 Z',
+      'M28,33 C41,39 46,54 41,70 C36,82 18,82 13,69 C11,56 18,44 28,33 Z',
+      'M56,-18 C62,6 80,26 104,32 C84,42 64,34 51,19 C55,8 57,-6 56,-18 Z',
+      'M48,26 C58,46 76,60 98,64 C80,74 62,68 49,54 C50,44 50,36 48,26 Z',
+      'M48,62 C54,76 66,88 82,94 C64,100 48,94 40,82 C44,76 47,70 48,62 Z',
+      'M0,64 C4,64 6,68 7,73 C10,84 18,90 28,90 C22,99 10,104 0,106 Z'
     ],
     cut: [
-      'M18,-14 C23,-28 39,-28 44,-14 C38,-2 24,-2 18,-14 Z',
-      'M0,-37 C5,-33 5,-28 0,-24 Z',
-      'M12,14 C15,15 18,18 19,22 C15,21 12,18 12,14 Z',
-      'M34,58 C41,64 42,76 35,83 C28,79 27,69 34,58 Z'
+      'M20,-19 a10,10 0 1 0 20,0 a10,10 0 1 0 -20,0 Z',
+      'M8,1 C11,3 13,6 14,9 C10,9 8,5 8,1 Z'
     ],
     small: {
       half: [
@@ -379,4 +381,147 @@ var ANIMALS = [
 function paths(animal, pixels) {
   var a = ANIMALS[animal]
   return pixels < SMALL_PX ? a.small : { half: a.half, cut: a.cut }
+}
+
+// ---- One outline for both sides of the fold
+
+function numbers(text) {
+  var found = text.match(/-?[\d.]+/g)
+  return found ? found.map(Number) : []
+}
+
+// A half as { from: [x, y], to: [[x1, y1, x2, y2, x, y] or [x, y], ...] }, closed.
+// Knows what the drawings use: M, L and C in absolute numbers, and "a" for half circles.
+function parsePath(d) {
+  var from = null
+  var at = null
+  var to = []
+  var last = 'L'
+  var parts = d.match(/[A-Za-z]?[^A-Za-z]*/g)
+  for (var i = 0; i < parts.length; i++) {
+    if (!parts[i].trim()) continue
+    var command = /[A-Za-z]/.test(parts[i].charAt(0)) ? parts[i].charAt(0) : last
+    var n = numbers(parts[i])
+    last = command
+    if (command === 'M') {
+      from = at = [n[0], n[1]]
+      n = n.slice(2)
+      command = 'L'
+    }
+    if (command === 'L') {
+      for (var l = 0; l < n.length; l += 2) to.push(at = [n[l], n[l + 1]])
+    } else if (command === 'C') {
+      for (var c = 0; c < n.length; c += 6) {
+        to.push(n.slice(c, c + 6))
+        at = [n[c + 4], n[c + 5]]
+      }
+    } else if (command === 'a') {
+      if (n.length !== 7 || n[6] !== 0 || Math.abs(n[5]) !== 2 * n[0] || n[4] !== 0) throw new Error('Not a half circle: ' + d)
+      // Two quarter ellipses. Sweep 0 goes over the bottom from left to right.
+      var k = 0.5522847498
+      var rx = n[5] / 2
+      var ry = rx > 0 ? n[1] : -n[1]
+      var x = at[0]
+      var y = at[1]
+      to.push([x, y + k * ry, x + rx - k * rx, y + ry, x + rx, y + ry])
+      to.push([x + rx + k * rx, y + ry, x + 2 * rx, y + k * ry, x + 2 * rx, y])
+      at = [x + 2 * rx, y]
+    } else if (command !== 'Z') {
+      throw new Error('Unknown path command: ' + command)
+    }
+  }
+  if (at[0] !== from[0] || at[1] !== from[1]) to.push([from[0], from[1]])
+  return { from: from, to: to }
+}
+
+function endOf(segment) {
+  return segment.slice(-2)
+}
+
+// The same line drawn from its other end.
+function reversed(chain) {
+  var to = []
+  for (var i = chain.to.length - 1; i >= 0; i--) {
+    var s = chain.to[i]
+    var start = i ? endOf(chain.to[i - 1]) : chain.from
+    to.push(s.length === 2 ? start.slice() : [s[2], s[3], s[0], s[1], start[0], start[1]])
+  }
+  return { from: endOf(chain.to[chain.to.length - 1]), to: to }
+}
+
+function mirrored(chain) {
+  var flip = function (list) { return list.map(function (v, i) { return i % 2 || v === 0 ? v : -v }) }
+  return { from: flip(chain.from), to: chain.to.map(flip) }
+}
+
+// Closed shapes for a half and its mirror, all drawn in the same direction.
+// Edges on the fold are left out, so each piece that reaches the fold becomes one shape across it.
+function unfold(d) {
+  var path = parsePath(d)
+  var chains = []
+  var open = null
+  var before = path.from
+  var folds = 0
+  for (var i = 0; i < path.to.length; i++) {
+    var s = path.to[i]
+    if (s.length === 2 && s[0] === 0 && before[0] === 0) {
+      folds++
+      open = null
+    } else {
+      if (!open) chains.push(open = { from: before, to: [] })
+      open.to.push(s)
+    }
+    before = endOf(s)
+  }
+  var shapes = []
+  if (!folds) shapes = [path, reversed(mirrored(path))]
+  else {
+    // The first and last chains are one line that was cut where the drawing starts.
+    var tail = chains[chains.length - 1]
+    var end = endOf(tail.to[tail.to.length - 1])
+    if (chains.length > 1 && chains[0].from[0] !== 0 && end[0] === chains[0].from[0] && end[1] === chains[0].from[1]) {
+      tail.to = tail.to.concat(chains.shift().to)
+    }
+    for (var c = 0; c < chains.length; c++) shapes.push({ from: chains[c].from, to: chains[c].to.concat(reversed(mirrored(chains[c])).to) })
+  }
+  var area = 0
+  for (var k = 0; k < shapes.length; k++) area += areaOf(shapes[k])
+  return area < 0 ? shapes.map(reversed) : shapes
+}
+
+// Twice the signed area of the corners and control points: enough to tell the direction.
+function areaOf(shape) {
+  var points = numbers(textOf(shape))
+  var sum = 0
+  for (var i = 0; i < points.length; i += 2) {
+    var j = (i + 2) % points.length
+    sum += points[i] * points[j + 1] - points[j] * points[i + 1]
+  }
+  return sum
+}
+
+function textOf(shape) {
+  var out = 'M' + shape.from.join(',')
+  for (var i = 0; i < shape.to.length; i++) {
+    var s = shape.to[i]
+    out += (s.length === 2 ? ' L' : ' C') + s[0] + ',' + s[1] + (s.length === 6 ? ' ' + s[2] + ',' + s[3] + ' ' + s[4] + ',' + s[5] : '')
+  }
+  return out + ' Z'
+}
+
+var outlineCache = {}
+
+// { ink, cut } as SVG path text for both sides, for the nonzero fill rule. Take cut out of ink.
+function outlines(animal, pixels) {
+  var key = animal + (pixels < SMALL_PX ? 's' : 'l')
+  if (!outlineCache[key]) {
+    var p = paths(animal, pixels)
+    var join = function (list) {
+      var out = []
+      for (var i = 0; i < list.length; i++) out = out.concat(unfold(list[i]).map(textOf))
+      return out.join(' ')
+    }
+    outlineCache[key] = { ink: join(p.half), cut: join(p.cut) }
+  }
+  return outlineCache[key]
 }

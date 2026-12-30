@@ -3,12 +3,8 @@
 import { fileURLToPath } from 'node:url'
 import { createLoader } from './qml-js.mjs'
 
-const { ANIMALS, SIZE, paths } = createLoader()(fileURLToPath(new URL('../engine/Zodiac.js', import.meta.url)))
-const both = (paths, fill) => {
-  const half = paths.map(d => `<path d="${d}"/>`).join('')
-  return `<g fill="${fill}">${half}<g transform="scale(-1,1)">${half}</g></g>`
-}
-const svg = (i, px) => `<svg width="${px}" height="${px}" viewBox="${-SIZE} ${-SIZE} ${2 * SIZE} ${2 * SIZE}">${both(paths(i, px).half, 'var(--red)')}${both(paths(i, px).cut, 'var(--bg)')}</svg>`
+const { ANIMALS, SIZE, outlines } = createLoader()(fileURLToPath(new URL('../engine/Zodiac.js', import.meta.url)))
+const svg = (i, px) => `<svg width="${px}" height="${px}" viewBox="${-SIZE} ${-SIZE} ${2 * SIZE} ${2 * SIZE}"><path d="${outlines(i, px).ink}" fill="var(--red)"/><path d="${outlines(i, px).cut}" fill="var(--bg)"/></svg>`
 const sheet = name => `<section class="${name}"><div class="big">${ANIMALS.map((a, i) => `<figure>${svg(i, 200)}<figcaption>${a.id}</figcaption></figure>`).join('')}</div>
 <div class="small">${ANIMALS.map((a, i) => svg(i, 22)).join('')}</div></section>`
 console.log(`<!doctype html><meta charset="utf-8"><title>Zodiac contact sheet</title><style>
