@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.hexawulf.omaspicious",
+  "name": "Omaspicious 吉日",
+  "version": "1.0.0",
+  "author": "0xWulf",
+  "description": "Chinese almanac (黃曆): lucky days, 宜 and 忌 with a plain translation, a day finder and Lunar New Year",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Omaspicious 吉日",
+    "description": "Lunar date in the bar, with a Chinese almanac panel",
+    "category": "Time",
+    "allowMultiple": false,
+    "defaultSection": "centerEnd"
+  }
+}
