@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import qs.Commons
 import qs.Ui
 
 // Everything inside the card: tabs, the chosen tab and the line at the foot. It knows nothing about
@@ -22,9 +23,10 @@ PanelKeyCatcher {
   readonly property bool scrolls: tabHeight > view.height + 0.5
   readonly property Item currentTab: (m.tab === "find" ? finder.item : tab.item) as Item
 
-  // Copying and saving is the window's work.
+  // Copying, saving and opening the browser is the window's work.
   signal copyRequested()
   signal saveRequested()
+  signal repoRequested()
 
   // The activity field takes the keys while someone types in it.
   readonly property FindTab find: m.tab === "find" ? finder.item as FindTab : null
@@ -107,6 +109,19 @@ PanelKeyCatcher {
           }
         }
       }
+    }
+
+    // The mark is in the icon font that Omarchy uses for the bar.
+    Tap {
+      m: root.m
+      size: 17
+      anchors.right: parent.right
+      anchors.rightMargin: -m.px(reach)
+      y: (row.height - m.px(9) - height) / 2
+      font.family: Style.font.family
+      text: "\u{F02A4}"
+      tip: m.t("panel.repo")
+      onTapped: root.repoRequested()
     }
   }
 

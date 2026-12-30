@@ -52,8 +52,14 @@ test('the network check and the reminders are off until someone switches them on
 })
 
 test('only the service can reach the network, and only with curl', () => {
-  for (const [file, text] of Object.entries(source)) {
+  // One address for the browser, opened by a click on the GitHub mark.
+  const link = 'readonly property string repository: "https://github.com/hexawulf/omaspicious"\n'
+  assert.equal(source['./Panel.qml'].split(link).length, 2)
+  for (const [file, whole] of Object.entries(source)) {
+    const text = file === './Panel.qml' ? whole.replace(link, '') : whole
     assert.doesNotMatch(text, /XMLHttpRequest|WebSocket|https?:\/\//, file)
+    if (file === './Panel.qml') assert.deepEqual(text.match(/.*(repository|xdg-open).*/g).map(l => l.trim()), ['Util.execArgv(["xdg-open", repository])'])
+    else assert.doesNotMatch(text, /xdg-open|openUrlExternally/, file)
     if (file !== './Service.qml') assert.doesNotMatch(text, /curl|Observatory\.js/, file)
   }
 })

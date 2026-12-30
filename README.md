@@ -39,7 +39,7 @@ This also removes its settings from the bar. If you had switched on `observatory
 
 ### What it needs
 
-Omarchy 4.6. There is nothing else to install. The plugin calls a few programs that come with Omarchy: `wl-copy` to copy a date, `bash` and `xdg-user-dir` to save an `.ics` file, `curl` for the Observatory check, `omarchy-notification-send` for reminders and `mkdir` for its state folder. It needs no administrator rights and starts no background service of its own outside the Omarchy shell.
+Omarchy 4.6. There is nothing else to install. The plugin calls a few programs that come with Omarchy: `wl-copy` to copy a date, `bash` and `xdg-user-dir` to save an `.ics` file, `curl` for the Observatory check, `xdg-open` for the link to this page, `omarchy-notification-send` for reminders and `mkdir` for its state folder. It needs no administrator rights and starts no background service of its own outside the Omarchy shell.
 
 ## Keyboard
 
@@ -53,7 +53,7 @@ Omarchy 4.6. There is nothing else to install. The plugin calls a few programs t
 | `E` | Save the date as an `.ics` file in your download folder, or in your home folder if you have none |
 | `Esc` | Close |
 
-Double-click a day in the month or in the list to open it.
+Double-click a day in the month or in the list to open it. The GitHub mark at the top right opens this page in your browser.
 
 You can also open the panel with a key of your own. This command opens and closes it:
 
@@ -98,7 +98,7 @@ Public holidays cover Taiwan in 2027, Hong Kong in 2026 and 2027, and mainland C
 
 ## Privacy
 
-The almanac is worked out on your computer. With `observatory` off, which is the default, the plugin makes no network requests.
+The almanac is worked out on your computer. With `observatory` off, which is the default, the plugin makes no network requests. The GitHub mark opens your browser, and only when you click it.
 
 With `observatory` on, it asks the Hong Kong Observatory for the lunar date of the current day, at most once a day. The request contains only that date. As with any website, the Observatory can see your internet address.
 

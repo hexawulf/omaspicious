@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.Commons
 import qs.Ui
 import "panel"
 import "panel/Once.js" as Once
@@ -27,6 +28,13 @@ Panel {
     var date = m.iso(m.selected)
     Quickshell.execDetached(["wl-copy", "--", date])
     m.message = m.t("find.copied", date)
+  }
+
+  // One fixed address, and only on a click.
+  readonly property string repository: "https://github.com/hexawulf/omaspicious"
+  function openRepository() {
+    Util.execArgv(["xdg-open", repository])
+    close()
   }
 
   // Into the download folder, and never over a file that is already there.
@@ -73,6 +81,7 @@ Panel {
       onEscaped: root.close()
       onCopyRequested: root.copy()
       onSaveRequested: root.save()
+      onRepoRequested: root.openRepository()
       onTabRequested: function(direction) {
         if (root.bar && typeof root.bar.switchPanelFrom === "function") root.bar.switchPanelFrom(root.hostWidget, direction)
       }
