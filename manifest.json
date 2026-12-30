@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "author": "0xWulf",
   "license": "MIT",
-  "description": "Chinese almanac (黃曆): lucky days, 宜 and 忌 with a plain translation, a day finder and Lunar New Year",
+  "description": "Find an auspicious day to move house, marry or open a business. Chinese almanac (黃曆) with 宜 / 忌, lucky hours and Lunar New Year",
   "kinds": [
     "bar-widget",
     "service"

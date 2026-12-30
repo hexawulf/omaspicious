@@ -1,6 +1,8 @@
 # Omaspicious 吉日
 
-A Chinese almanac (黃曆) for the [Omarchy](https://omarchy.org) bar. It shows what each day is good and bad for (宜 / 忌), in Chinese with a plain translation.
+**Find an auspicious day to move house, marry or open a business.**
+
+Omaspicious is a Chinese almanac (黃曆) for the [Omarchy](https://omarchy.org) bar. Pick an activity, and it lists the days the almanac recommends and marks those that clash with your zodiac animal. For every day it shows what to do and what to avoid (宜 / 忌), in Chinese with a plain translation.
 
 ![The Day tab on Lunar New Year 2027, in a light theme](preview.webp)
 
