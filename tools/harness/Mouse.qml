@@ -65,6 +65,7 @@ Item {
     press("月 Month"); settle(); press("Open this day ›"); check("link to the day", m.tab, "day")
     press("月 Month"); settle(); press("Choose an activity to mark its days ›"); check("link to the activities", [m.tab, m.choosing], ["find", "activity"])
     press("Marry"); settle(); check("pick an activity", [m.activity, m.choosing, m.chosen], ["jiaQu", "", true])
+    check("the first day found can be copied", m.iso(m.selected), m.iso(m.results[0].date))
     press("nobody"); check("list of animals", [m.choosing, m.options.length], ["protect", 13])
     press("Rabbit"); settle(); check("pick an animal", [m.protect, m.choosing], [3, ""])
     press("29 days"); press("90 days"); settle(); check("pick a range", [m.days, m.choosing], [90, ""])
