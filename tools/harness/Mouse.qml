@@ -59,7 +59,7 @@ Item {
 
     press("月 Month"); settle(); check("month tab", m.tab, "month")
     press(cell(20)); check("a day in the month", m.iso(m.day), "2027-02-20")
-    press("›"); settle(); check("next month", m.iso(m.day), "2027-03-20")
+    press("›"); settle(); check("next month", [m.iso(m.day), !!named("March 2027")], ["2027-03-20", true])
     press("Today"); settle(); check("today", m.iso(m.day), "2027-02-06")
     press(cell(14), true); check("double-click opens the day", [m.tab, m.iso(m.day)], ["day", "2027-02-14"])
     press("月 Month"); settle(); press("Open this day ›"); check("link to the day", m.tab, "day")
@@ -68,7 +68,7 @@ Item {
     press("nobody"); check("list of animals", [m.choosing, m.options.length], ["protect", 13])
     press("Rabbit"); settle(); check("pick an animal", [m.protect, m.choosing], [3, ""])
     press("29 days"); press("90 days"); settle(); check("pick a range", [m.days, m.choosing], [90, ""])
-    var rows = items(stage.content, function(i) { return i.place !== undefined && i.r !== undefined })
+    var rows = items(stage.content, function(i) { return i.r !== undefined && i.place !== undefined })
     check("all rows are there", rows.length, m.found)
     press(rows[2]); check("press a row", m.row, 2)
     var date = m.iso(m.results[2].date)

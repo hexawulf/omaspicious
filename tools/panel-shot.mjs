@@ -74,7 +74,7 @@ async function run(lang, list, results, offscreen, settle, timeout) {
   }
 }
 
-function quickshell(work, env, offscreen, timeout) {
+export function quickshell(work, env, offscreen, timeout) {
   const args = [String(timeout), 'quickshell', '-p', join(work, 'config'), '--no-color']
   if (offscreen) {
     return new Promise((done, fail) => {
@@ -87,7 +87,7 @@ function quickshell(work, env, offscreen, timeout) {
   }
   // Started by Hyprland, so that the window floats and does not take the keyboard.
   const quote = s => `'${String(s).replaceAll("'", `'\\''`)}'`
-  const names = ['HOME', 'OMARCHY_PATH', 'OMARCHY_LANGUAGE_FILE', 'QT_QPA_PLATFORMTHEME', 'QT_STYLE_OVERRIDE'].filter(n => env[n] !== undefined)
+  const names = ['HOME', 'OMARCHY_PATH', 'OMARCHY_LANGUAGE_FILE', 'QT_QPA_PLATFORMTHEME', 'QT_STYLE_OVERRIDE', 'QSG_RENDER_TIMING'].filter(n => env[n] !== undefined)
   const logFile = join(work, 'log')
   const script = `export ${names.map(n => n + '=' + quote(env[n])).join(' ')}; echo $$ > ${quote(join(work, 'pid'))}; exec timeout ${args.map(quote).join(' ')} > ${quote(logFile)} 2>&1`
   execFileSync('hyprctl', ['dispatch', `hl.dsp.exec_cmd(${JSON.stringify('bash -c ' + quote(script))}, { float = true, no_initial_focus = true })`], { stdio: 'ignore' })

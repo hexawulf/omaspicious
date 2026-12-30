@@ -171,76 +171,50 @@ Column {
   Item {
     id: results
     width: root.width
-    height: rows.count * root.rowHeight
+    height: root.m.found * root.rowHeight
+    clip: true                       // rows left over from a longer list are below the edge
 
-    // Rows are added as they are found, so a long list never arrives in one frame.
+    // Rows are filled as days are found, so a long list never arrives in one frame. The next search
+    // uses the same rows again. That is why they do not simply follow the results.
     ListModel { id: rows }
+    property int filled: 0
     function fill() {
-      while (rows.count < root.m.found) rows.append({ place: rows.count })
+      if (root.m.found < filled) filled = 0
+      for (; filled < root.m.found; filled++) {
+        if (filled < rows.count) (lines.itemAt(filled) as FindRow).r = root.m.results[filled]
+        else rows.append({ place: filled })
+      }
     }
     Component.onCompleted: fill()
     Connections {
       target: root.m
-      function onSearchStarted() { rows.clear() }
       function onFoundChanged() { results.fill() }
     }
 
     Repeater {
+      id: lines
       model: rows
 
-      Item {
-        id: line
+      FindRow {
         required property int place
-        readonly property var r: root.m.results[place]
-        readonly property bool clash: r.status === "clash"
-        readonly property bool chosen: root.m.row === place
-        readonly property real shift: chosen ? root.m.px(12) : root.m.px(6)
+        m: root.m
+        r: root.m.kept.results[place]
+        chosen: root.m.row === place
+        Accessible.ignored: place >= root.m.found
         y: place * root.rowHeight
         width: results.width
         height: root.rowHeight
-        Accessible.role: Accessible.ListItem
-        Accessible.name: root.m.shortDate(r.date) + ", " + root.m.rowTitle(r) + ", " + root.m.rowText(r) + ", " + root.m.t("month." + r.status)
-        Accessible.selected: chosen
+      }
+    }
 
-        Rectangle { visible: line.chosen; width: root.m.px(3); height: parent.height; color: root.m.fg }
-        Label {
-          m: root.m
-          strong: true
-          quiet: line.clash
-          font.strikeout: line.clash
-          size: 20
-          x: line.shift
-          anchors.verticalCenter: parent.verticalCenter
-          text: m.shortDate(line.r.date)
-        }
-        Column {
-          x: line.shift + root.m.px(106)
-          anchors.verticalCenter: parent.verticalCenter
-          Label { m: root.m; strong: true; quiet: line.clash; font.strikeout: line.clash; size: 18; text: m.rowTitle(line.r) }
-          Label { m: root.m; quiet: true; size: 13; text: m.rowText(line.r) }
-        }
-        Seal {
-          m: root.m
-          size: 32
-          glyph: 17
-          edge: 1
-          soft: true
-          filled: line.r.status === "best"
-          text: m.rowSeal(line.r)
-          anchors.right: parent.right
-          anchors.rightMargin: m.px(6)
-          anchors.verticalCenter: parent.verticalCenter
-        }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.m.line }
-        MouseArea {
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.m.row = line.place
-          onDoubleClicked: {
-            root.m.day = line.r.date
-            root.m.show("day")
-          }
-        }
+    Rectangle { visible: root.m.found > 0; y: root.m.row * root.rowHeight; width: root.m.px(3); height: root.rowHeight; color: root.m.fg }
+    MouseArea {
+      anchors.fill: parent
+      cursorShape: Qt.PointingHandCursor
+      onClicked: function(mouse) { root.m.moveRow(Math.floor(mouse.y / root.rowHeight) - root.m.row) }
+      onDoubleClicked: {
+        root.m.day = root.m.results[root.m.row].date
+        root.m.show("day")
       }
     }
   }

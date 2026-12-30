@@ -156,6 +156,7 @@ QtObject {
     day = Almanac.fromDayNumber(Almanac.toDayNumber(now))
   }
   function show(name) {
+    dayWanted = name === "day"       // first, so that the tab is made with the right day
     tab = name
     expanded = ""
     message = ""
@@ -180,7 +181,16 @@ QtObject {
   // ---- The day. The key changes with the hour, not with every minute.
   readonly property string factsKey: JSON.stringify([day.year, day.month, day.day, isToday ? now.hour : -1,
     isToday && yearStart === "lichun" ? now.minute : 0, dayStart, yearStart])
-  readonly property var facts: factsFor(factsKey)
+  // Only the day tab needs all of them. Elsewhere the last ones stay, and paging stays quick.
+  readonly property var kept: ({ key: "", facts: null, results: [] })
+  property bool dayWanted: true
+  readonly property var facts: {
+    if ((dayWanted || !kept.facts) && kept.key !== factsKey) {
+      kept.key = factsKey
+      kept.facts = factsFor(factsKey)
+    }
+    return kept.facts
+  }
 
   function factsFor(key, short) {
     var k = JSON.parse(key)
@@ -197,7 +207,7 @@ QtObject {
     return both(Glossary.ANIMALS[facts.animal]) + (zh ? "，" : ". ") + t("day.lucky") + (zh ? "：" : ": ") + lucky
   }
 
-  readonly property int shownHour: pointedHour >= 0 ? pointedHour : isToday ? facts.currentHour : -1
+  readonly property int shownHour: pointedHour >= 0 ? pointedHour : isToday && facts.currentHour !== null ? facts.currentHour : -1
   function hourName() {
     var hour = facts.hours[shownHour]
     return Glossary.BRANCHES[shownHour] + (lang === "zh-CN" ? "时" : "時") + "　" + (hour.lucky ? "吉" : "凶")
@@ -257,7 +267,9 @@ QtObject {
   property bool chosen: false        // the month marks an activity only after one was picked
   readonly property int monthYear: day.year
   readonly property int monthMonth: day.month
-  property var cells: []             // all 42, or none while they are worked out
+  // The month on show: { year, month, start, cells }. It changes in one go, when the next one is ready.
+  property var shown: ({ year: 0, month: 0, start: 0, cells: [] })
+  readonly property var cells: shown.cells
   property var grid: null
   property bool gridWorking: false
   readonly property string gridKey: tab !== "month" ? "" : JSON.stringify([monthYear, monthMonth, lang === "zh-TW" ? 0 : 1, region, chosen ? activity : "", protect])
@@ -266,25 +278,29 @@ QtObject {
     if (!gridKey || gridKey === gridFor) return
     var k = JSON.parse(gridKey)
     gridFor = gridKey
-    cells = []
     grid = Month.createGrid(k[0], k[1], { firstDay: k[2], region: k[3], activity: k[4], protect: k[5] < 0 ? null : k[5] })
+    // The very first month shows its dates at once.
+    if (!shown.cells.length) shown = { year: k[0], month: k[1], start: grid.start, cells: [] }
     gridWorking = true
   }
 
   function workOnGrid() {
-    if (!Month.step(grid, budget, clock)) return
-    gridWorking = false
-    cells = grid.cells
+    // The last piece of work and the redrawing get a frame each.
+    if (grid.ready) {
+      gridWorking = false
+      var k = JSON.parse(gridFor)
+      shown = { year: k[0], month: k[1], start: grid.start, cells: grid.cells }
+    } else if (Month.step(grid, budget, clock)) grid.ready = true
   }
   function gridDate(index) {
-    return Almanac.fromDayNumber((grid ? grid.start : Almanac.toDayNumber(day)) + index)
+    return Almanac.fromDayNumber(shown.start + index)
   }
   function goMonth(by) {
     var next = Month.shiftMonth(day.year, day.month, by)
     day = { year: next.year, month: next.month, day: Math.min(day.day, Almanac.daysInMonth(next.year, next.month)) }
   }
   function monthTitle() {
-    return format(day, zh ? "yyyy年M月" : "MMMM yyyy")
+    return format({ year: shown.year, month: shown.month, day: 1 }, zh ? "yyyy年M月" : "MMMM yyyy")
   }
   function cellLabel(c) {
     if (c.label === "festival") return cn(c.festivals[0].name)
@@ -325,8 +341,8 @@ QtObject {
   property int row: 0
   property var search: null
   property bool searchWorking: false
+  readonly property int rowsAtOnce: 4
   property int found: 0              // grows while the search runs
-  signal searchStarted()
   readonly property var results: search ? search.results : []
   readonly property var searchTo: Almanac.addDays(now, days - 1)
   readonly property string searchKey: tab !== "find" ? "" : JSON.stringify([activity, now.year, now.month, now.day, days, protect])
@@ -337,14 +353,16 @@ QtObject {
     row = 0
     found = 0
     message = ""
-    searchStarted()                  // the old rows go before their results do
     search = Finder.createSearch({ activity: activity, from: { year: now.year, month: now.month, day: now.day }, to: searchTo, protect: protect < 0 ? null : protect })
+    kept.results = search.results
     searchWorking = true
   }
 
   function workOnSearch() {
-    searchWorking = !Finder.step(search, budget, clock)
-    found = search.results.length
+    // Drawing a row takes longer than finding it, so rows come a few at a time.
+    var done = Finder.step(search, budget / 2, clock)
+    found = Math.min(search.results.length, found + rowsAtOnce)
+    searchWorking = !done || found < search.results.length
   }
 
   // The rows of the open list: { value, chinese, word }
