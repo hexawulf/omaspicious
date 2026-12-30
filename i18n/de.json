@@ -18,6 +18,8 @@
   "day.fortune": "Glück",
   "day.school": "Almanachtext einer Schule, andere weichen ab.",
   "day.observatory": "Monddatum wie Observatorium Hongkong.",
+  "day.checked": "Monddatum heute mit dem Observatorium Hongkong geprüft.",
+  "day.differs": "Das Observatorium Hongkong nennt heute ein anderes Monddatum.",
   "day.hour": "%1",
   "day.lucky": "günstig",
   "day.unlucky": "ungünstig",
@@ -57,6 +59,7 @@
   "find.keys": "Enter kopiert das Datum. E speichert es als .ics-Datei.",
   "find.copied": "%1 kopiert",
   "find.saved": "%1 gespeichert",
+  "find.notSaved": "Die Datei konnte nicht gespeichert werden.",
   "year.daysTo": {
     "one": "Tag bis zum %1",
     "other": "Tage bis zum %1"

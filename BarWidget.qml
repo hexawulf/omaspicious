@@ -32,7 +32,10 @@ BarWidget {
     clock.restart()
   }
   onOpenedChanged: tick()
-  Component.onCompleted: tick()
+  Component.onCompleted: {
+    tick()
+    findService()
+  }
 
   Timer { id: clock; onTriggered: root.tick() }
 
@@ -41,13 +44,39 @@ BarWidget {
   Connections {
     target: root.bar
     ignoreUnknownSignals: true
-    function onSessionLockedChanged() { root.tick() }
+    function onSessionLockedChanged() {
+      root.tick()
+      if (root.service) root.service.tick()
+    }
   }
 
   Model {
     id: almanac
     settings: root.settings || ({})
+    active: root.opened
+    observatory: root.service ? root.service.observatory : ""
+    onSettingChanged: function(key, value) { root.save(key, value) }
   }
+
+  // Shown at once here. Omarchy writes shell.json and hands the same settings back.
+  function save(key, value) {
+    var next = Object.assign({ id: root.moduleName }, root.settings)
+    next[key] = value
+    root.settings = next
+    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") root.bar.shell.updateEntryInline(root.moduleName, next)
+  }
+
+  // ---- The one service behind all bars. It may start a little after the bar does.
+  property var service: null
+  property int serviceTries: 0
+
+  function findService() {
+    var shell = root.bar ? root.bar.shell : null
+    service = shell && typeof shell.serviceFor === "function" ? shell.serviceFor(root.moduleName) : null
+    if (service) service.configure(root.settings)
+    else if (++serviceTries < 10) serviceRetry.restart()
+  }
+  Timer { id: serviceRetry; interval: 1000; onTriggered: root.findService() }
 
   function injectPanel() {
     var panel = panelLoader.item
@@ -55,8 +84,14 @@ BarWidget {
     panel.bar = root.bar
     panel.settings = root.settings
   }
-  onBarChanged: injectPanel()
-  onSettingsChanged: injectPanel()
+  onBarChanged: {
+    injectPanel()
+    findService()
+  }
+  onSettingsChanged: {
+    injectPanel()
+    if (service) service.configure(root.settings)
+  }
 
   Loader {
     id: panelLoader

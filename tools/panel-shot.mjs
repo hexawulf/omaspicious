@@ -142,6 +142,8 @@ ShellRoot {
     settle.restart()
   }
   function take() {
+    // A search or a month is worked out over several frames.
+    if (stage.model.worker.running) { settle.restart(); return }
     var job = jobs[at]
     var result = stage.report()
     result.index = job.index
