@@ -17,6 +17,8 @@
   "day.fortune": "福神",
   "day.school": "传统通书内容，仅为一家之说，各家不同。",
   "day.observatory": "农历日期与香港天文台相符。",
+  "day.checked": "今日农历日期已与香港天文台核对。",
+  "day.differs": "香港天文台今日的农历日期不同。",
   "day.hour": "%1",
   "day.lucky": "吉",
   "day.unlucky": "凶",
@@ -54,6 +56,7 @@
   "find.keys": "Enter 复制日期，E 导出 .ics 文件。",
   "find.copied": "已复制 %1",
   "find.saved": "已导出 %1",
+  "find.notSaved": "无法保存文件。",
   "year.daysTo": {
     "other": "天后迎接%1"
   },

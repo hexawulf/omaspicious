@@ -23,6 +23,11 @@ Rectangle {
     id: m
     roomWidth: stage.width - (stage.upright ? stage.strip + 2 * stage.gap : 2 * stage.gap)
     roomHeight: stage.height - (stage.upright ? 2 * stage.gap : stage.strip + 2 * stage.gap)
+    onSettingChanged: function(key, value) {
+      var next = Object.assign({}, m.settings)
+      next[key] = value
+      m.settings = next
+    }
   }
 
   Image {

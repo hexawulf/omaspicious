@@ -18,6 +18,8 @@
   "day.fortune": "Fortune",
   "day.school": "Traditional almanac text, one published school. Others differ.",
   "day.observatory": "Lunar date matches Hong Kong Observatory.",
+  "day.checked": "Lunar date checked today with Hong Kong Observatory.",
+  "day.differs": "Hong Kong Observatory gives another lunar date today.",
   "day.hour": "%1 hour",
   "day.lucky": "lucky",
   "day.unlucky": "unlucky",
@@ -57,6 +59,7 @@
   "find.keys": "Enter copies the date. E saves it as an .ics file.",
   "find.copied": "Copied %1",
   "find.saved": "Saved %1",
+  "find.notSaved": "The file could not be saved.",
   "year.daysTo": {
     "one": "day to the %1",
     "other": "days to the %1"

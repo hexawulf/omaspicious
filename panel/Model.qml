@@ -4,13 +4,22 @@ import qs.Commons as Commons
 import "../engine/Almanac.js" as Almanac
 import "../engine/Glossary.js" as Glossary
 import "../engine/MicroSeasons.js" as MicroSeasons
+import "../engine/Finder.js" as Finder
+import "../engine/Holidays.js" as Holidays
+import "../engine/Month.js" as Month
+import "../engine/NewYear.js" as NewYear
+import "../engine/Ics.js" as Ics
 import "Contrast.js" as Contrast
 
 // What the panel shows, and every word and colour in it. The tabs only lay things out.
 QtObject {
   id: m
 
+  // The widget writes it to shell.json. Nothing here is written anywhere else.
+  signal settingChanged(string key, var value)
+
   // ---- Given by the panel
+  property bool active: true         // closed, no long work runs
   property var now: ({ year: 2027, month: 2, day: 6, hour: 12, minute: 0 })
   property var settings: ({})
   property real roomWidth: 10000     // the most the card may take on this screen
@@ -25,10 +34,12 @@ QtObject {
   property int pointedHour: -1
   property string expanded: ""       // "good" or "avoid" while a long list is open
   property bool unfolding: false
+  property string observatory: ""    // today's live check: "checked", "differs" or nothing
   property string message: ""
 
   readonly property string region: oneOf(settings.region, ["TW", "HK", "CN"])
   readonly property string dayStart: oneOf(settings.dayStart, ["midnight", "zi"])
+  readonly property int protect: /^(\d|1[01])$/.test(String(settings.protect)) ? Number(settings.protect) : -1
   readonly property string yearStart: oneOf(settings.yearStart, ["newYear", "lichun"])
 
   function oneOf(value, allowed) {
@@ -144,6 +155,7 @@ QtObject {
     tab = name
     expanded = ""
     message = ""
+    choosing = ""
   }
   // A panel that shows today keeps doing so after midnight.
   property string lastToday: todayKey
@@ -151,7 +163,10 @@ QtObject {
     if (iso(day) === lastToday) goToToday()
     lastToday = todayKey
   }
-  onDayChanged: pointedHour = -1
+  onDayChanged: {
+    pointedHour = -1
+    message = ""
+  }
 
   // ---- Today, for the bar
   readonly property string barKey: JSON.stringify([now.year, now.month, now.day, dayStart === "zi" || yearStart === "lichun" ? now.hour : -1,
@@ -217,11 +232,231 @@ QtObject {
     return list
   }
 
+  // ---- Long work: a few milliseconds at a time, so the panel never misses a frame
+  readonly property int budget: 6
+  readonly property Timer worker: Timer {
+    interval: 1
+    repeat: true
+    running: m.active && (m.gridWorking || m.searchWorking)
+    onTriggered: {
+      if (m.gridWorking) m.workOnGrid()
+      else m.workOnSearch()
+    }
+  }
+
+  function clock() {
+    return Date.now()
+  }
+
+  // ---- Month
+  property string activity: "kaiShi"
+  property bool chosen: false        // the month marks an activity only after one was picked
+  readonly property int monthYear: day.year
+  readonly property int monthMonth: day.month
+  property var cells: []             // all 42, or none while they are worked out
+  property var grid: null
+  property bool gridWorking: false
+  readonly property string gridKey: tab !== "month" ? "" : JSON.stringify([monthYear, monthMonth, lang === "zh-TW" ? 0 : 1, region, chosen ? activity : "", protect])
+  property string gridFor: ""
+  onGridKeyChanged: {
+    if (!gridKey || gridKey === gridFor) return
+    var k = JSON.parse(gridKey)
+    gridFor = gridKey
+    cells = []
+    grid = Month.createGrid(k[0], k[1], { firstDay: k[2], region: k[3], activity: k[4], protect: k[5] < 0 ? null : k[5] })
+    gridWorking = true
+  }
+
+  function workOnGrid() {
+    if (!Month.step(grid, budget, clock)) return
+    gridWorking = false
+    cells = grid.cells
+  }
+  function gridDate(index) {
+    return Almanac.fromDayNumber((grid ? grid.start : Almanac.toDayNumber(day)) + index)
+  }
+  function goMonth(by) {
+    var next = Month.shiftMonth(day.year, day.month, by)
+    day = { year: next.year, month: next.month, day: Math.min(day.day, Almanac.daysInMonth(next.year, next.month)) }
+  }
+  function monthTitle() {
+    return format(day, zh ? "yyyy年M月" : "MMMM yyyy")
+  }
+  function cellLabel(c) {
+    if (c.label === "festival") return cn(c.festivals[0].name)
+    if (c.label === "term") return cn(Glossary.SOLAR_TERMS[c.solarTerm.index])
+    if (c.label === "month") return Glossary.lunarMonthName(c.lunar.month, c.lunar.leap, lang)
+    return Glossary.lunarDayName(c.lunar.day)
+  }
+  // A cross on every other day would hide the good ones, so only the selected day shows it.
+  function markOf(c) {
+    return c.mark !== "avoid" || same(c.date, day) ? c.mark : ""
+  }
+  readonly property var picked: {
+    for (var i = 0; i < cells.length; i++) if (same(cells[i].date, day)) return cells[i]
+    return null
+  }
+  function special() {
+    if (!picked) return ""
+    var list = picked.festivals.map(function(f) { return zh ? cn(f.name) : cn(f.name) + " " + word(f.text) })
+    var term = picked.solarTerm
+    if (term) list.push(both(Glossary.SOLAR_TERMS[term.index]) + (term.hour === null ? "" : " " + two(term.hour) + ":" + two(term.minute)))
+    return list.join(listComma)
+  }
+  function brief(terms) {
+    return terms.length ? terms.slice(0, zh ? 10 : 4).map(term).join(listComma) : term("none")
+  }
+  function cellText(c) {
+    var parts = [longDate(c.date), cellLabel(c)]
+    if (c.dayType) parts.push(t(c.dayType === "off" ? "month.holiday" : "month.work"))
+    if (markOf(c)) parts.push(t("month." + c.mark))
+    return parts.join(comma)
+  }
+
+  // ---- Find a day
+  property int days: 29
+  property string choosing: ""       // the open list: "activity", "protect", "days" or none
+  property string typed: ""
+  property int pick: 0
+  property int row: 0
+  property var search: null
+  property bool searchWorking: false
+  property int found: 0              // grows while the search runs
+  signal searchStarted()
+  readonly property var results: search ? search.results : []
+  readonly property var searchTo: Almanac.addDays(now, days - 1)
+  readonly property string searchKey: tab !== "find" ? "" : JSON.stringify([activity, now.year, now.month, now.day, days, protect])
+  property string searchFor: ""
+  onSearchKeyChanged: {
+    if (!searchKey || searchKey === searchFor) return
+    searchFor = searchKey
+    row = 0
+    found = 0
+    message = ""
+    searchStarted()                  // the old rows go before their results do
+    search = Finder.createSearch({ activity: activity, from: { year: now.year, month: now.month, day: now.day }, to: searchTo, protect: protect < 0 ? null : protect })
+    searchWorking = true
+  }
+
+  function workOnSearch() {
+    searchWorking = !Finder.step(search, budget, clock)
+    found = search.results.length
+  }
+
+  // The rows of the open list: { value, chinese, word }
+  readonly property var options: {
+    if (choosing === "activity") return Finder.activities(typed).slice(0, 40).map(function(id) {
+      return { value: id, chinese: termChinese(id), word: zh ? word(Glossary.GROUPS[Glossary.group(id)]) : termWord(id) }
+    })
+    if (choosing === "protect") return [{ value: -1, chinese: "", word: t("find.nobody") }].concat(Glossary.ANIMALS.map(function(a, i) {
+      return { value: i, chinese: cn(a), word: zh ? "" : word(a) }
+    }))
+    if (choosing === "days") return [29, 90, 365].map(function(n) { return { value: n, chinese: "", word: tn("find.days", n) } })
+    return []
+  }
+  function choose(kind) {
+    typed = ""
+    message = ""
+    choosing = choosing === kind ? "" : kind
+    pick = kind === "protect" ? protect + 1 : kind === "days" ? [29, 90, 365].indexOf(days) : 0
+  }
+  function type(text) {
+    typed = text
+    pick = 0
+  }
+  function movePick(by) {
+    pick = Math.max(0, Math.min(options.length - 1, pick + by))
+  }
+  function take(index) {
+    var option = options[index]
+    if (!option) return
+    if (choosing === "activity") {
+      activity = option.value
+      chosen = true
+    } else if (choosing === "protect") settingChanged("protect", option.value)
+    else days = option.value
+    choosing = ""
+  }
+  function moveRow(by) {
+    row = Math.max(0, Math.min(results.length - 1, row + by))
+    message = ""
+  }
+  function rowTitle(r) {
+    return lunarName(r.lunar) + "　" + Glossary.pillarName(r.dayPillar) + "日"
+  }
+  function rowText(r) {
+    return format(r.date, "ddd") + comma + t("find.clashes", word(Glossary.ANIMALS[r.clash]))
+  }
+  function rowSeal(r) {
+    return { best: "吉", listed: "凶", clash: lang === "zh-CN" ? "冲" : "沖" }[r.status]
+  }
+  readonly property var workNote: search && !searchWorking && found >= 0 ? Finder.returnToWorkNote(search, region) : null
+  function workNoteTitle() {
+    return workNote.date.month + "月" + workNote.date.day + "日　忌" + termChinese(activity)
+  }
+  function workNoteText() {
+    return sentences([t("find.back", t("region." + region), shortDate(workNote.date)), workNote.next ? t("find.nextBest", shortDate(workNote.next.date)) : ""])
+  }
+
+  // ---- New Year
+  readonly property var countdown: NewYear.countdown({ year: now.year, month: now.month, day: now.day })
+  readonly property int lunarYear: countdown.lunarYear
+  readonly property var customs: tab === "year" ? NewYear.customs(lunarYear, region) : []
+  readonly property string yearName: t("year.name." + countdown.animal)
+  function countTitle() {
+    if (countdown.phase === "before") return String(countdown.days)
+    if (countdown.phase === "newYear") return lang === "zh-CN" ? "新年快乐" : "新年快樂"
+    return "正月" + Glossary.lunarDayName(countdown.dayOfYear)
+  }
+  function countText() {
+    if (countdown.phase === "before") return tn("year.daysTo", countdown.days, yearName)
+    if (countdown.phase === "season") return t("year.season", countdown.dayOfYear, yearName)
+    return zh ? t("year.begins", yearName) : t("year.happy") + ". " + t("year.begins", yearName)
+  }
+  function yearPillarText() {
+    return Glossary.pillarName(countdown.pillar) + "年"
+  }
+  // 1 for a day to come, 0 for today, -1 for a day gone by.
+  function when(date) {
+    return Math.sign(Almanac.toDayNumber(date) - Almanac.toDayNumber(now))
+  }
+  function customText(c) {
+    return word(c.text) + (c.time ? comma + two(c.time.hour) + ":" + two(c.time.minute) : "")
+  }
+  function taiSuiText() {
+    return NewYear.taiSui(countdown.animal).map(function(x) { return both(Glossary.ANIMALS[x.animal]) }).join(listComma)
+  }
+  function taiSuiNote() {
+    var temple = NewYear.templeCount(lunarYear)
+    return sentences([zh ? "" : t("year.taiSui") + ".", t("year.schools"),
+      temple ? t("year.temples", lunarYear, word(Glossary.ANIMALS[temple.use]), word(Glossary.ANIMALS[temple.instead])) : ""])
+  }
+
+  // ---- Copy and save
+  readonly property var selected: tab !== "find" ? day : results[row] ? results[row].date : null
+  function calendarFile() {
+    var d = new Date()
+    var f = Almanac.dayFacts(selected, { hours: false })
+    var finding = tab === "find"
+    return Ics.calendar({
+      date: selected, end: Almanac.addDays(selected, 1), id: finding ? activity : "day",
+      title: finding ? term(activity) : lunarName(f.lunar),
+      note: lunarName(f.lunar) + " " + Glossary.pillarName(f.dayPillar) + "日" + (zh ? "。" : ". ") + t("day.school"),
+      now: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() }
+    })
+  }
+
   // ---- The line at the foot of the panel
   readonly property string source: {
     if (message) return message
     // A test covers every date in this range.
-    if (tab === "day") return sentences([t("day.school"), day.year >= 1901 && day.year <= 2100 ? t("day.observatory") : ""])
-    return ""
+    if (tab === "day") return sentences([t("day.school"), isToday && observatory ? t("day." + observatory) : day.year >= 1901 && day.year <= 2100 ? t("day.observatory") : ""])
+    if (tab === "find") return t("find.keys")
+    if (tab === "month") {
+      var status = Holidays.yearStatus(day.year, region)
+      return status ? sentences([t("month.rail", t("region." + region)), status === "unverified" ? t("year.unverified") : ""]) : t("year.noHoliday")
+    }
+    var rest = Holidays.springBreak(lunarYear, region)
+    return rest ? sentences([t("year.holiday", t("region." + region), shortDate(rest.from), shortDate(rest.to)), rest.verified ? "" : t("year.unverified")]) : t("year.noHoliday")
   }
 }
