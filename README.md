@@ -43,7 +43,7 @@ omarchy plugin remove io.github.hexawulf.omaspicious
 | `T` | Back to today |
 | `/` | Search activities |
 | `Enter` | Copy the date |
-| `E` | Save the date as an `.ics` file in your download folder |
+| `E` | Save the date as an `.ics` file in your download folder, or in your home folder if you have none |
 | `Esc` | Close |
 
 Double-click a day in the month or in the list to open it.
