@@ -4,7 +4,7 @@ A Chinese almanac (黃曆) for the [Omarchy](https://omarchy.org) bar. It shows 
 
 ![The Day tab and the New Year tab](preview.png)
 
-**Status: 1.0.0, in testing.** Built for Omarchy 4.6.
+**Version 1.0.0.** Built for Omarchy 4.6.
 
 ## What it does
 
@@ -97,13 +97,27 @@ This is folk custom. It is not medical, legal or financial advice.
 
 ## How accurate are the dates?
 
-The lunar dates and solar terms match the Hong Kong Observatory's tables on every day from 1901 to 2100. A test checks all 73,049 of them.
+The lunar dates and solar terms match the [Hong Kong Observatory's tables](https://www.hko.gov.hk/en/gts/time/conversion1_text.htm) on every day from 1901 to 2100. A test checks all 73,049 of them.
 
 In seven places the calendar engine puts a new moon or a solar term on the other side of midnight. There Omaspicious follows the Observatory: solar terms in 1912, 1913, 1917, 1927, 1928 and 1979, and the ninth lunar month of 2057.
 
-The Observatory itself says that some future dates near midnight may be off by one day. For new moons these are 28 September 2057, 4 September 2089 and 7 August 2097.
+The Observatory itself [says](https://www.hko.gov.hk/en/gts/time/conversion.htm) that some future dates near midnight may be off by one day. For new moons these are 28 September 2057, 4 September 2089 and 7 August 2097.
 
 Public holidays cover Taiwan in 2027, Hong Kong in 2026 and 2027, and mainland China up to 2027. For other years the panel says that it has no holiday data.
+
+## Calendar sources
+
+| Part | Source |
+|---|---|
+| Lunar dates and solar terms | Worked out by [lunar-javascript](https://github.com/6tail/lunar-javascript), then corrected and tested with the [Gregorian-Lunar conversion tables](https://www.hko.gov.hk/en/gts/time/conversion1_text.htm) of the Hong Kong Observatory |
+| Daily check of the lunar date (`observatory`, off by default) | The lunar date service in the Observatory's [open data](https://www.hko.gov.hk/en/weatherAPI/doc/files/HKO_Open_Data_API_Documentation.pdf) |
+| 宜 / 忌, lucky hours, clashes and directions | lunar-javascript |
+| The 72 micro-seasons (七十二候) | Chinese names from lunar-javascript. Unclear names were checked with [月令七十二候集解](https://ctext.org/wiki.pl?if=en&chapter=312762). The translations were made for this project |
+| Public holidays in Taiwan | [TaiwanCalendar](https://github.com/ruyut/TaiwanCalendar), a copy of the government's [office calendar](https://data.gov.tw/dataset/14718) |
+| Public holidays in Hong Kong | The [calendar file](https://www.1823.gov.hk/common/ical/en.json) of 1823, the Hong Kong government's enquiry service |
+| Public holidays in mainland China | lunar-javascript |
+
+None of these sources has reviewed or approved Omaspicious.
 
 ## Privacy
 
@@ -116,9 +130,8 @@ Your settings, with the animal you chose, stay in Omarchy's `shell.json` on your
 ## Credits
 
 - [lunar-javascript](https://github.com/6tail/lunar-javascript) 1.8.2 by 6tail, [MIT](LICENSES/lunar-javascript-MIT.txt): the calendar engine.
-- [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/conversion.htm): the tables used to test it.
 - [Noto Serif CJK](https://github.com/notofonts/noto-cjk), [SIL Open Font License 1.1](LICENSES/Noto-CJK-OFL-1.1.txt): the large characters. Two reduced fonts are included.
-- Public holidays: [TaiwanCalendar](https://github.com/ruyut/TaiwanCalendar) for Taiwan, [1823.gov.hk](https://www.1823.gov.hk/) for Hong Kong, lunar-javascript for mainland China.
+- The Hong Kong Observatory and the others under [Calendar sources](#calendar-sources).
 - The twelve paper-cut animals were drawn for this project.
 - The picture above uses the author's Omarchy theme Solitary Vigil.
 
