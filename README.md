@@ -2,7 +2,7 @@
 
 A Chinese almanac (黃曆) for the [Omarchy](https://omarchy.org) bar. It shows what each day is good and bad for (宜 / 忌), in Chinese with a plain translation.
 
-![The Day tab and the New Year tab](preview.png)
+![The Day tab on Lunar New Year 2027, in a light theme](preview.webp)
 
 **Version 1.0.0.** Built for Omarchy 4.6.
 
@@ -16,6 +16,8 @@ The bar shows the animal of the year and today's lunar date. Click it to open th
 - **New Year.** Days left until Lunar New Year, the customs from the year-end banquet to the Lantern Festival, and the animals in conflict with the year (犯太歲).
 
 Text comes in Traditional Chinese (Taiwan), Simplified Chinese, English and German, and follows the language of Omarchy. Other languages see English. The panel uses the colours of your Omarchy theme.
+
+![The Day tab and the New Year tab in a dark theme](docs/dark.webp)
 
 ## Install
 
@@ -133,7 +135,7 @@ Your settings, with the animal you chose, stay in Omarchy's `shell.json` on your
 - [Noto Serif CJK](https://github.com/notofonts/noto-cjk), [SIL Open Font License 1.1](LICENSES/Noto-CJK-OFL-1.1.txt): the large characters. Two reduced fonts are included.
 - The Hong Kong Observatory and the others under [Calendar sources](#calendar-sources).
 - The twelve paper-cut animals were drawn for this project.
-- The picture above uses the author's Omarchy theme Solitary Vigil.
+- The pictures use the author's Omarchy themes [Mumen](https://github.com/hexawulf/omarchy-mumen-theme) and [Solitary Vigil](https://github.com/hexawulf/omarchy-solitary-vigil-theme).
 
 ## Development
 
