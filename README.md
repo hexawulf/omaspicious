@@ -4,7 +4,7 @@ A Chinese almanac (黃曆) for the [Omarchy](https://omarchy.org) bar. It shows 
 
 ![The Day tab and the New Year tab](preview.png)
 
-**Status: release candidate for 1.0.0.** Built for Omarchy 4.6. It has been checked in a test window, but not yet on a daily bar.
+**Status: 1.0.0, in testing.** Built for Omarchy 4.6.
 
 ## What it does
 
@@ -18,8 +18,6 @@ The bar shows the animal of the year and today's lunar date. Click it to open th
 Text comes in Traditional Chinese (Taiwan), Simplified Chinese, English and German, and follows the language of Omarchy. Other languages see English. The panel uses the colours of your Omarchy theme.
 
 ## Install
-
-**These steps are untested on a real desktop.** They follow the documentation of Omarchy 4.6.
 
 ```bash
 omarchy plugin add https://github.com/hexawulf/omaspicious.git --enable
