@@ -1,8 +1,134 @@
 # Omaspicious 吉日
 
-A Chinese almanac (黃曆) for the [Omarchy](https://omarchy.org) bar: what each day is good and bad for (宜 / 忌), in Chinese with a plain translation, a finder for lucky days, and a Lunar New Year mode.
+A Chinese almanac (黃曆) for the [Omarchy](https://omarchy.org) bar. It shows what each day is good and bad for (宜 / 忌), in Chinese with a plain translation.
 
-**Status:** in development. There is nothing to install yet.
+![The Day tab and the New Year tab](preview.png)
+
+**Status: release candidate for 1.0.0.** Built for Omarchy 4.6. It has been checked in a test window, but not yet on a daily bar.
+
+## What it does
+
+The bar shows the animal of the year and today's lunar date. Click it to open the panel.
+
+- **Day.** The lunar date, what the day is good for and what to avoid, the twelve double hours with the lucky ones filled in, the animal the day clashes with, and the directions of joy, wealth and fortune.
+- **Month.** A calendar with lunar dates, solar terms, festivals and public holidays. It marks the lucky days for one activity.
+- **Find a day.** Pick an activity, such as opening a business or moving house. The list shows every day that fits in the next 29, 90 or 365 days, and which of those clash with your animal.
+- **New Year.** Days left until Lunar New Year, the customs from the year-end banquet to the Lantern Festival, and the animals in conflict with the year (犯太歲).
+
+Text comes in Traditional Chinese (Taiwan), Simplified Chinese, English and German, and follows the language of Omarchy. Other languages see English. The panel uses the colours of your Omarchy theme.
+
+## Install
+
+**These steps are untested on a real desktop.** They follow the documentation of Omarchy 4.6.
+
+```bash
+omarchy plugin add https://github.com/hexawulf/omaspicious.git --enable
+```
+
+Omarchy shows a warning and asks you to confirm. In a terminal it also asks where in the bar the widget goes.
+
+The suggested place, `centerEnd`, is to the right of the clock. You can move the widget later, for example with `omarchy bar move io.github.hexawulf.omaspicious --section right`.
+
+A plugin runs inside the Omarchy shell with your rights. Read the code before you enable it.
+
+To take it off again:
+
+```bash
+omarchy plugin remove io.github.hexawulf.omaspicious
+```
+
+This also removes its settings from the bar. If you had switched on `observatory` or `reminders`, a small folder stays behind: `~/.local/state/omaspicious`. You can delete it.
+
+### What it needs
+
+Omarchy 4.6. There is nothing else to install. The plugin calls a few programs that come with Omarchy: `wl-copy` to copy a date, `bash` and `xdg-user-dir` to save an `.ics` file, `curl` for the Observatory check, `omarchy-notification-send` for reminders and `mkdir` for its state folder. It needs no administrator rights and starts no background service of its own outside the Omarchy shell.
+
+## Keyboard
+
+| Key | Action |
+|---|---|
+| `1` to `4` | Open a tab |
+| Arrow keys | Move by a day or a week. In the list of days, move by a row |
+| `T` | Back to today |
+| `/` | Search activities |
+| `Enter` | Copy the date |
+| `E` | Save the date as an `.ics` file in your download folder, or in your home folder if you have none |
+| `Esc` | Close |
+
+Double-click a day in the month or in the list to open it.
+
+You can also open the panel with a key of your own. This command opens and closes it:
+
+```bash
+omarchy-shell io.github.hexawulf.omaspicious toggle
+```
+
+## Settings
+
+Change a setting with `omarchy bar set`, for example:
+
+```bash
+omarchy bar set io.github.hexawulf.omaspicious region HK
+omarchy bar set io.github.hexawulf.omaspicious reminders true --json
+```
+
+| Setting | Values | Default | What it does |
+|---|---|---|---|
+| `region` | `TW`, `HK`, `CN` | `TW` | Whose customs and public holidays are shown |
+| `dayStart` | `midnight`, `zi` | `midnight` | With `zi` the almanac day begins at 23:00 |
+| `yearStart` | `newYear`, `lichun` | `newYear` | With `lichun` the year of the animal begins at 立春, around 4 February |
+| `observatory` | `true`, `false` | `false` | Check dates with the Hong Kong Observatory |
+| `reminders` | `true`, `false` | `false` | One notification at 09:00 on festivals and New Year customs |
+
+The animal you choose under "Skip days that clash with" is saved as `protect`.
+
+## One almanac among many
+
+Printed almanacs disagree with each other. Omaspicious shows the rules of one published school, as worked out by [lunar-javascript](https://github.com/6tail/lunar-javascript). Your family almanac or temple may say something else.
+
+This is folk custom. It is not medical, legal or financial advice.
+
+## How accurate are the dates?
+
+The lunar dates and solar terms match the Hong Kong Observatory's tables on every day from 1901 to 2100. A test checks all 73,049 of them.
+
+In seven places the calendar engine puts a new moon or a solar term on the other side of midnight. There Omaspicious follows the Observatory: solar terms in 1912, 1913, 1917, 1927, 1928 and 1979, and the ninth lunar month of 2057.
+
+The Observatory itself says that some future dates near midnight may be off by one day. For new moons these are 28 September 2057, 4 September 2089 and 7 August 2097.
+
+Public holidays cover Taiwan in 2027, Hong Kong in 2026 and 2027, and mainland China up to 2027. For other years the panel says that it has no holiday data.
+
+## Privacy
+
+The almanac is worked out on your computer. With `observatory` off, which is the default, the plugin makes no network requests.
+
+With `observatory` on, it asks the Hong Kong Observatory for the lunar date of the current day, at most once a day. The request contains only that date. As with any website, the Observatory can see your internet address.
+
+Your settings, with the animal you chose, stay in Omarchy's `shell.json` on your computer. The animal is not part of any request or `.ics` file. The Observatory check and the reminders each keep one small file in `~/.local/state/omaspicious/`: the result of the last check and the date of the last reminder.
+
+## Credits
+
+- [lunar-javascript](https://github.com/6tail/lunar-javascript) 1.8.2 by 6tail, [MIT](LICENSES/lunar-javascript-MIT.txt): the calendar engine.
+- [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/conversion.htm): the tables used to test it.
+- [Noto Serif CJK](https://github.com/notofonts/noto-cjk), [SIL Open Font License 1.1](LICENSES/Noto-CJK-OFL-1.1.txt): the large characters. Two reduced fonts are included.
+- Public holidays: [TaiwanCalendar](https://github.com/ruyut/TaiwanCalendar) for Taiwan, [1823.gov.hk](https://www.1823.gov.hk/) for Hong Kong, lunar-javascript for mainland China.
+- The twelve paper-cut animals were drawn for this project.
+- The picture above uses the author's Omarchy theme Solitary Vigil.
+
+## Development
+
+```bash
+npm test                      # engine, glossary, languages and rules (Node 22 or newer)
+tools/qml-lint.sh             # QML, against the installed Omarchy
+node tools/panel-shot.mjs --date 2027-02-06T07:42 --tab month --lang de --out month.png
+node tools/mouse-check.mjs    # clicks through the panel
+node tools/service-check.mjs  # Observatory check and reminders, against a local test server
+node tools/speed-check.mjs    # no step longer than one frame
+```
+
+None of these change your bar, your theme or your settings.
+
+Questions: dev@0xwulf.dev
 
 ## Licence
 

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.hexawulf.omaspicious",
+  "name": "Omaspicious 吉日",
+  "version": "1.0.0",
+  "author": "0xWulf",
+  "license": "MIT",
+  "description": "Chinese almanac (黃曆): lucky days, 宜 and 忌 with a plain translation, a day finder and Lunar New Year",
+  "kinds": [
+    "bar-widget",
+    "service"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml",
+    "service": "Service.qml"
+  },
+  "barWidget": {
+    "displayName": "Omaspicious 吉日",
+    "description": "Lunar date in the bar, with a Chinese almanac panel",
+    "category": "Time",
+    "allowMultiple": false,
+    "defaultSection": "centerEnd",
+    "defaults": {
+      "region": "TW",
+      "dayStart": "midnight",
+      "yearStart": "newYear",
+      "observatory": false,
+      "reminders": false
+    },
+    "schema": [
+      {
+        "key": "region",
+        "type": "enum",
+        "label": "Customs and public holidays",
+        "options": [
+          "TW",
+          "HK",
+          "CN"
+        ],
+        "defaultValue": "TW",
+        "description": "Taiwan, Hong Kong or Mainland China."
+      },
+      {
+        "key": "dayStart",
+        "type": "enum",
+        "label": "The almanac day starts at",
+        "options": [
+          "midnight",
+          "zi"
+        ],
+        "defaultValue": "midnight",
+        "description": "zi: at 23:00, the start of 子時."
+      },
+      {
+        "key": "yearStart",
+        "type": "enum",
+        "label": "The zodiac year starts at",
+        "options": [
+          "newYear",
+          "lichun"
+        ],
+        "defaultValue": "newYear",
+        "description": "newYear: Lunar New Year. lichun: 立春, around 4 February."
+      },
+      {
+        "key": "observatory",
+        "type": "boolean",
+        "label": "Check dates with the Hong Kong Observatory",
+        "defaultValue": false,
+        "description": "Once a day. Sends today's date and nothing else."
+      },
+      {
+        "key": "reminders",
+        "type": "boolean",
+        "label": "Remind me of festivals",
+        "defaultValue": false,
+        "description": "One notification at 09:00 on festivals and New Year customs."
+      }
+    ]
+  }
+}

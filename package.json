@@ -1,0 +1,12 @@
+{
+  "name": "omaspicious",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Chinese almanac for the Omarchy bar",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'tests/*.test.mjs'",
+    "prototype": "node tools/build-prototype.mjs"
+  }
+}
