@@ -90,7 +90,7 @@ Rectangle {
   function report() {
     return {
       width: card.width, height: card.height, room: m.roomHeight, scrolls: content.scrolls, tab: content.tabHeight,
-      compact: m.compact, fit: m.fit, language: m.lang, bar: [label.implicitWidth, label.implicitHeight]
+      over: Math.max(0, content.tabHeight + content.frameHeight - content.height), compact: m.compact, fit: m.fit, language: m.lang, bar: [label.implicitWidth, label.implicitHeight]
     }
   }
 

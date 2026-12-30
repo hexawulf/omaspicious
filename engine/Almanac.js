@@ -207,6 +207,18 @@ function solarTermOf(lunar, day) {
 }
 
 // The odd terms (節) start a new almanac month. Everything that depends on the month reads this pillar.
+// Which of the 72 micro-seasons (七十二候) a day of the almanac belongs to, from 0 at the winter
+// solstice: three to a solar term, five days each, and the third lasts until the next term.
+// Give it the almanacDate of dayFacts, which follows the setting for the start of the day.
+function microSeason(day) {
+  for (var back = 0; back < 17; back++) {
+    var start = addDays(day, -back)
+    var term = solarTermOf(Lib.Solar.fromYmd(start.year, start.month, start.day).getLunar(), start)
+    if (term) return term.index * 3 + Math.min(2, Math.floor(back / 5))
+  }
+  throw new Error('No solar term found')
+}
+
 function monthPillarOf(lunar, day) {
   var stem = lunar.getMonthGanIndex()
   var branch = lunar.getMonthZhiIndex()

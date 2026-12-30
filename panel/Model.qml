@@ -3,6 +3,7 @@ import qs.Commons
 import qs.Commons as Commons
 import "../engine/Almanac.js" as Almanac
 import "../engine/Glossary.js" as Glossary
+import "../engine/MicroSeasons.js" as MicroSeasons
 import "Contrast.js" as Contrast
 
 // What the panel shows, and every word and colour in it. The tabs only lay things out.
@@ -188,6 +189,12 @@ QtObject {
     var from = (shownHour * 2 + 23) % 24
     return two(from) + ":00–" + two((from + 2) % 24) + ":00" + comma + (zh ? "" : t(hour.lucky ? "day.lucky" : "day.unlucky") + ", ") +
       t("day.hour", both(Glossary.SPIRITS[hour.spirit]))
+  }
+
+  // The micro-season (七十二候) of the day.
+  readonly property string microSeason: {
+    var row = MicroSeasons.NAMES[Almanac.microSeason(facts.almanacDate)]
+    return zh ? cn(row) : cn(row) + "  " + word(row)
   }
 
   // The three pillars, for the vertical columns.
