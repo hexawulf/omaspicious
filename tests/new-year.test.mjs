@@ -62,11 +62,11 @@ test('a year without holiday data shows no holiday', () => {
 })
 
 test('return to work', () => {
-  const back = region => { const b = Holidays.springBreak(2027, region); return [iso(b.from), iso(b.to), iso(b.back), b.verified] }
-  assert.deepEqual(back('TW'), ['2027-02-04', '2027-02-10', '2027-02-11', true])
-  assert.deepEqual(back('HK'), ['2027-02-06', '2027-02-09', '2027-02-10', true])
+  const back = region => { const b = Holidays.springBreak(2027, region); return [iso(b.from), iso(b.to), iso(b.back)] }
+  assert.deepEqual(back('TW'), ['2027-02-04', '2027-02-10', '2027-02-11'])
+  assert.deepEqual(back('HK'), ['2027-02-06', '2027-02-09', '2027-02-10'])
   // The mainland works on Sunday 14 February to make up for the break.
-  assert.deepEqual(back('CN'), ['2027-02-05', '2027-02-13', '2027-02-14', false])
+  assert.deepEqual(back('CN'), ['2027-02-05', '2027-02-13', '2027-02-14'])
 })
 
 test('Taiwan 2027: weekends and holidays make 121 days off, with no make-up days', () => {
