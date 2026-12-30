@@ -40,3 +40,30 @@ test('quiet text and text on seals are easy to read', () => {
   // A theme that has less contrast than that gets its full text colour.
   assert.deepEqual(Contrast.quiet(rgb('#555555'), rgb('#333333')), rgb('#555555'))
 })
+
+const manifest = JSON.parse(readFileSync(root + 'manifest.json', 'utf8'))
+
+test('the network check and the reminders are off until someone switches them on', () => {
+  assert.equal(manifest.barWidget.defaults.observatory, false)
+  assert.equal(manifest.barWidget.defaults.reminders, false)
+  for (const entry of manifest.barWidget.schema) assert.equal(entry.defaultValue, manifest.barWidget.defaults[entry.key], entry.key)
+  assert.match(source['./Service.qml'], /property bool checking: false/)
+  assert.match(source['./Service.qml'], /property bool reminding: false/)
+})
+
+test('only the service can reach the network, and only with curl', () => {
+  for (const [file, text] of Object.entries(source)) {
+    assert.doesNotMatch(text, /XMLHttpRequest|WebSocket|https?:\/\//, file)
+    if (file !== './Service.qml') assert.doesNotMatch(text, /curl|Observatory\.js/, file)
+  }
+})
+
+// Birth years and the protected animal stay in shell.json.
+test('the protected animal is not in the calendar file or the request', () => {
+  const model = source['panel/Model.qml']
+  const file = model.slice(model.indexOf('function calendarFile'), model.indexOf('// ----', model.indexOf('function calendarFile')) >>> 0)
+  assert.ok(file.length > 100)
+  assert.doesNotMatch(file, /protect|clash/)
+  assert.doesNotMatch(source['./Service.qml'], /protect/)
+  for (const text of Object.values(source)) assert.doesNotMatch(text, /console\.(log|warn|error)/)
+})
