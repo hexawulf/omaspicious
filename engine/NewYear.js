@@ -82,7 +82,7 @@ function customs(lunarYear, regionCode) {
 }
 
 // 犯太歲: the animals in conflict with the year, from the relations between the twelve branches.
-// Schools name the lesser relations differently; the four main ones are the same everywhere.
+// Some schools name other animals for the lesser relations. This is the common list.
 var HARM = [7, 6, 5, 4, 3, 2, 1, 0, 11, 10, 9, 8]
 var BREAK = [9, 4, 11, 6, 1, 8, 3, 10, 5, 0, 7, 2]
 var PUNISH = [[3], [7, 10], [5, 8], [0], [4], [2, 8], [6], [1, 10], [2, 5], [9], [1, 7], [11]]
@@ -100,12 +100,4 @@ function taiSui(branch) {
     }
   }
   return result
-}
-
-// Many Taiwanese temples count by 正沖 and 偏沖 instead, which names other animals.
-// Only years that were confirmed are listed. "use" replaces "instead" from taiSui().
-var TEMPLE_COUNT = { 2027: { use: 4, instead: 0 } }
-
-function templeCount(lunarYear) {
-  return TEMPLE_COUNT[lunarYear] || null
 }

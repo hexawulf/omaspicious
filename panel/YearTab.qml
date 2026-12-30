@@ -107,5 +107,6 @@ Column {
       text: m.taiSuiText()
     }
   }
-  Label { m: root.m; quiet: true; size: 13; width: root.width; wrapMode: Text.Wrap; text: m.taiSuiNote() }
+  // 犯太歲 says it already in Chinese.
+  Label { visible: !m.zh; m: root.m; quiet: true; size: 13; width: root.width; wrapMode: Text.Wrap; text: m.t("year.taiSui") + "." }
 }

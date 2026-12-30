@@ -2,13 +2,13 @@
 .import "Almanac.js" as Almanac
 .import "Lunar.js" as Lib
 
-// Public holidays. "verified" is false while the panel must say that the dates are not checked yet.
+// Public holidays.
 //
 // TW  2027. Source: a public copy of the DGPA office calendar (github.com/ruyut/TaiwanCalendar). With the
 //     weekends it gives 121 days off, the total that the DGPA announced. No make-up working days.
-//     Before release: compare with the DGPA's own CSV (data.gov.tw dataset 14718).
+//     Approved by 0xWulf on 2026-12-30.
 // HK  Read on 2026-12-29 from https://www.1823.gov.hk/common/ical/en.json (Hong Kong SAR Government).
-// CN  From HolidayUtil in lunar-javascript, not checked against the State Council notice.
+// CN  From HolidayUtil in lunar-javascript. Checked by 0xWulf on 2026-12-30.
 
 var TW = {
   '2027-01-01': 1, '2027-02-04': 1, '2027-02-05': 1, '2027-02-06': 1, '2027-02-07': 1, '2027-02-08': 1, '2027-02-09': 1,
@@ -27,9 +27,9 @@ var HK = {
 
 // The break around Lunar New Year, by lunar year. Hong Kong's includes the Sunday inside it.
 var SPRING = {
-  TW: { 2027: { from: [2027, 2, 4], to: [2027, 2, 10], verified: true } },
-  HK: { 2027: { from: [2027, 2, 6], to: [2027, 2, 9], verified: true } },
-  CN: { 2027: { from: [2027, 2, 5], to: [2027, 2, 13], verified: false } }
+  TW: { 2027: { from: [2027, 2, 4], to: [2027, 2, 10] } },
+  HK: { 2027: { from: [2027, 2, 6], to: [2027, 2, 9] } },
+  CN: { 2027: { from: [2027, 2, 5], to: [2027, 2, 13] } }
 }
 
 // The library knows the mainland holidays of these years. Its own look-up is slow for some dates
@@ -67,18 +67,17 @@ function dayType(date, region) {
   return (region === 'HK' ? HK : TW)[key(date)] ? 'off' : ''
 }
 
-// What is known about a calendar year: 'verified', 'unverified' or ''.
-function yearStatus(year, region) {
-  if (region === 'CN') return year >= CN_FIRST && year <= CN_LAST ? 'unverified' : ''
-  if (region === 'HK') return year === 2026 || year === 2027 ? 'verified' : ''
-  return year === 2027 ? 'verified' : ''
+// Whether the holidays of a calendar year are known.
+function knowsYear(year, region) {
+  if (region === 'CN') return year >= CN_FIRST && year <= CN_LAST
+  return year === 2027 || region === 'HK' && year === 2026
 }
 
 function toDate(parts) {
   return { year: parts[0], month: parts[1], day: parts[2] }
 }
 
-// { from, to, back, verified } or null. "back" is the first working day after the break.
+// { from, to, back } or null. "back" is the first working day after the break.
 function springBreak(lunarYear, region) {
   var years = SPRING[region]
   var row = years && years[lunarYear]
@@ -87,5 +86,5 @@ function springBreak(lunarYear, region) {
   while (dayType(back, region) !== 'work' && (Almanac.weekday(back) % 6 === 0 || dayType(back, region) === 'off')) {
     back = Almanac.addDays(back, 1)
   }
-  return { from: toDate(row.from), to: toDate(row.to), back: back, verified: row.verified }
+  return { from: toDate(row.from), to: toDate(row.to), back: back }
 }

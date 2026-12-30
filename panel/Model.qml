@@ -448,11 +448,6 @@ QtObject {
   function taiSuiText() {
     return NewYear.taiSui(countdown.animal).map(function(x) { return both(Glossary.ANIMALS[x.animal]) }).join(listComma)
   }
-  function taiSuiNote() {
-    var temple = NewYear.templeCount(lunarYear)
-    return sentences([zh ? "" : t("year.taiSui") + ".", t("year.schools"),
-      temple ? t("year.temples", lunarYear, word(Glossary.ANIMALS[temple.use]), word(Glossary.ANIMALS[temple.instead])) : ""])
-  }
 
   // ---- Copy and save
   // The results grow in place, which QML does not see. The count tells it.
@@ -476,10 +471,9 @@ QtObject {
     if (tab === "day") return sentences([t("day.school"), isToday && observatory ? t("day." + observatory) : day.year >= 1901 && day.year <= 2100 ? t("day.observatory") : ""])
     if (tab === "find") return t("find.keys")
     if (tab === "month") {
-      var status = Holidays.yearStatus(day.year, region)
-      return status ? sentences([t("month.rail", t("region." + region)), status === "unverified" ? t("year.unverified") : ""]) : t("year.noHoliday")
+      return Holidays.knowsYear(day.year, region) ? t("month.rail", t("region." + region)) : t("year.noHoliday")
     }
     var rest = Holidays.springBreak(lunarYear, region)
-    return rest ? sentences([t("year.holiday", t("region." + region), shortDate(rest.from), shortDate(rest.to)), rest.verified ? "" : t("year.unverified")]) : t("year.noHoliday")
+    return rest ? t("year.holiday", t("region." + region), shortDate(rest.from), shortDate(rest.to)) : t("year.noHoliday")
   }
 }
