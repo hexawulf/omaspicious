@@ -29,6 +29,15 @@ The suggested place, `centerEnd`, is to the right of the clock. You can move the
 
 A plugin runs inside the Omarchy shell with your rights. Read the code before you enable it.
 
+To update it, and to start the new version:
+
+```bash
+omarchy plugin update io.github.hexawulf.omaspicious
+omarchy restart shell
+```
+
+Omarchy 4.6 keeps running the old version of a plugin [until the shell restarts](https://github.com/omacom/omarchy/issues/6981).
+
 To take it off again:
 
 ```bash
