@@ -4,6 +4,7 @@
   "tab.find": "Find a day",
   "tab.year": "New Year",
   "panel.repo": "Omaspicious on GitHub",
+  "panel.save": "Save .ics",
   "day.good": "Good for",
   "day.avoid": "Avoid",
   "day.more": {
@@ -25,6 +26,8 @@
   "day.lucky": "lucky",
   "day.unlucky": "unlucky",
   "day.pickHour": "Filled hours are lucky. Point at one for details.",
+  "day.lunar": "Lunar month %1, day %2",
+  "day.lunarLeap": "Leap lunar month %1, day %2",
   "day.today": "Today",
   "day.previous": "Previous day",
   "day.next": "Next day",

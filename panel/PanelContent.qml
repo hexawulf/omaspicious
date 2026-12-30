@@ -111,8 +111,21 @@ PanelKeyCatcher {
       }
     }
 
+    // The same as the E key: the day that is chosen, as a calendar file.
+    Tap {
+      m: root.m
+      visible: m.tab !== "year" && !!m.selected
+      size: 14
+      anchors.right: mark.left
+      anchors.rightMargin: m.px(4)
+      bottomPadding: m.px(9)
+      text: m.t("panel.save")
+      onTapped: root.saveRequested()
+    }
+
     // The mark is in the icon font that Omarchy uses for the bar.
     Tap {
+      id: mark
       m: root.m
       size: 17
       anchors.right: parent.right

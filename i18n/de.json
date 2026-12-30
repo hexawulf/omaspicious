@@ -4,6 +4,7 @@
   "tab.find": "Tag finden",
   "tab.year": "Neujahr",
   "panel.repo": "Omaspicious auf GitHub",
+  "panel.save": "Als .ics sichern",
   "day.good": "Günstig für",
   "day.avoid": "Meiden",
   "day.more": {
@@ -25,6 +26,8 @@
   "day.lucky": "günstig",
   "day.unlucky": "ungünstig",
   "day.pickHour": "Gefüllte Stunden sind günstig. Zeigen für Details.",
+  "day.lunar": "%2. Tag im %1. Mondmonat",
+  "day.lunarLeap": "%2. Tag im Schaltmonat %1",
   "day.today": "Heute",
   "day.previous": "Vorheriger Tag",
   "day.next": "Nächster Tag",

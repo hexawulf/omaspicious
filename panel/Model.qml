@@ -115,6 +115,10 @@ QtObject {
   function termWord(id) {
     return Glossary.term(id, lang)
   }
+  // For those who do not read the large characters. Empty in Chinese.
+  function lunarText(l) {
+    return zh ? "" : t(l.leap ? "day.lunarLeap" : "day.lunar", l.month, l.day)
+  }
   function lunarName(l) {
     return Glossary.lunarMonthName(l.month, l.leap, lang) + Glossary.lunarDayName(l.day)
   }

@@ -63,6 +63,16 @@ Item {
     check("the GitHub mark is clear of the tabs", mark.mapToItem(stage.content, 0, 0).x > last.mapToItem(stage.content, last.width, 0).x, true)
     press(mark); check("press the GitHub mark", [asked, m.tab], [1, "day"])
 
+    var saved = []
+    stage.content.saveRequested.connect(function() { saved.push(m.iso(m.selected)) })
+    var save = named("Save .ics")
+    check("the save link is between the tabs and the mark", [save.mapToItem(stage.content, 0, 0).x > last.mapToItem(stage.content, last.width, 0).x,
+      save.mapToItem(stage.content, save.width, 0).x < mark.mapToItem(stage.content, mark.leftPadding, 0).x], [true, true])
+    press(save); check("press the save link", saved, [m.iso(m.day)])
+    check("the lunar date in words", !!named(m.lunarText(m.facts.lunar)), true)
+    press("年 New Year"); settle(); check("nothing to save on the New Year tab", items(stage.content, function(i) { return i.text === "Save .ics" }).length, 0)
+    press("日 Day"); settle()
+
     press("月 Month"); settle(); check("month tab", m.tab, "month")
     press(cell(20)); check("a day in the month", m.iso(m.day), "2027-02-20")
     press("›"); settle(); check("next month", [m.iso(m.day), !!named("March 2027")], ["2027-03-20", true])

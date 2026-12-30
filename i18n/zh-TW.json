@@ -4,6 +4,7 @@
   "tab.find": "擇日",
   "tab.year": "新年",
   "panel.repo": "在 GitHub 上查看 Omaspicious",
+  "panel.save": "存為 .ics",
   "day.good": "當日宜",
   "day.avoid": "當日忌",
   "day.more": {
@@ -24,6 +25,8 @@
   "day.lucky": "吉",
   "day.unlucky": "凶",
   "day.pickHour": "實心為吉時，指向時辰看說明。",
+  "day.lunar": "農曆%1月%2日",
+  "day.lunarLeap": "農曆閏%1月%2日",
   "day.today": "今天",
   "day.previous": "前一天",
   "day.next": "後一天",

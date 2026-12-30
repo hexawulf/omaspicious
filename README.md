@@ -62,7 +62,7 @@ Omarchy 4.6. There is nothing else to install. The plugin calls a few programs t
 | `E` | Save the date as an `.ics` file in your download folder, or in your home folder if you have none |
 | `Esc` | Close |
 
-Double-click a day in the month or in the list to open it. The GitHub mark at the top right opens this page in your browser.
+Double-click a day in the month or in the list to open it. "Save .ics" at the top right does the same as `E`. The GitHub mark next to it opens this page in your browser.
 
 You can also open the panel with a key of your own. This command opens and closes it:
 

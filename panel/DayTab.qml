@@ -55,6 +55,14 @@ Column {
         text: root.m.lunarName(root.facts.lunar)
       }
     }
+    Label {
+      m: root.m
+      visible: !root.short && text !== ""
+      quiet: true
+      anchors.right: parent.right
+      y: date.height + m.px(6)
+      text: m.lunarText(root.facts.lunar)
+    }
   }
 
   // As high without the large characters as with them, so nothing below moves from day to day.
@@ -98,7 +106,13 @@ Column {
   }
 
   // 七十二候
-  Label { m: root.m; quiet: true; width: root.width; elide: Text.ElideRight; text: m.microSeason }
+  Item {
+    width: root.width
+    height: season.height
+    Label { id: season; m: root.m; quiet: true; width: root.width - (lunar.visible ? lunar.width + m.px(16) : 0); elide: Text.ElideRight; text: m.microSeason }
+    // Without the large characters, or without room under them, the lunar date stands under the other one.
+    Label { id: lunar; m: root.m; visible: (root.short || m.expanded) && text !== ""; quiet: true; anchors.right: parent.right; text: m.lunarText(root.facts.lunar) }
+  }
 
   Item { width: 1; height: root.m.px(root.short ? 12 : 18) }
 
