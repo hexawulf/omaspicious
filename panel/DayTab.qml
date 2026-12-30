@@ -97,6 +97,9 @@ Column {
     }
   }
 
+  // 七十二候
+  Label { m: root.m; quiet: true; width: root.width; elide: Text.ElideRight; text: m.microSeason }
+
   Item { width: 1; height: root.m.px(root.short ? 12 : 18) }
 
   Row {
