@@ -19,12 +19,14 @@ Text comes in Traditional Chinese (Taiwan), Simplified Chinese, English and Germ
 
 ## Install
 
-**These steps are untested.** They follow the documentation of Omarchy 4.6.
+**These steps are untested on a real desktop.** They follow the documentation of Omarchy 4.6.
 
 ```bash
 omarchy plugin add https://github.com/hexawulf/omaspicious.git
-omarchy plugin enable io.github.hexawulf.omaspicious --section center
+omarchy plugin enable io.github.hexawulf.omaspicious
 ```
+
+The lunar date then stands to the right of the clock. To put it somewhere else, add for example `--section right`.
 
 A plugin runs inside the Omarchy shell with your rights. Read the code before you enable it.
 

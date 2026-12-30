@@ -400,7 +400,7 @@ QtObject {
     choosing = ""
   }
   function moveRow(by) {
-    row = Math.max(0, Math.min(results.length - 1, row + by))
+    row = Math.max(0, Math.min(found - 1, row + by))
     message = ""
   }
   function rowTitle(r) {
@@ -455,7 +455,8 @@ QtObject {
   }
 
   // ---- Copy and save
-  readonly property var selected: tab !== "find" ? day : results[row] ? results[row].date : null
+  // The results grow in place, which QML does not see. The count tells it.
+  readonly property var selected: tab !== "find" ? day : row < found ? results[row].date : null
   function calendarFile() {
     var d = new Date()
     var f = Almanac.dayFacts(selected, { hours: false })
